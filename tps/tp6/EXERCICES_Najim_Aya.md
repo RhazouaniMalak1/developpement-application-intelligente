@@ -225,5 +225,4 @@ La politique ne relance pas le cas c, car un arrêt demandé explicitement par l
 Durée d’indisponibilité du cas b : **8,53 s**.
 
 ### Réflexion
-
 La politique `unless-stopped` relance un processus qui s’arrête de lui-même, mais respecte un arrêt explicite par l’opérateur. Docker ne met pas automatiquement en attente les requêtes échouées pendant la coupure : un client qui doit garantir leur livraison doit prévoir des retries.
