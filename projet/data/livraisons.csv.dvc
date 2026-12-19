@@ -1,0 +1,5 @@
+outs:
+- md5: ba42c41c6bdfb441192f8f20d2367eb8
+  size: 440462
+  hash: md5
+  path: livraisons.csv

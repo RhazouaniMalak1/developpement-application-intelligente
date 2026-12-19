@@ -67,6 +67,13 @@ class QuestionOut(BaseModel):
     sources: list[str]
 
 
+class SessionOut(BaseModel):
+    """Rôle associé à la clé API transmise (lecture seule, sans effet de bord)."""
+
+    role: Literal["admin", "operateur"]
+    version: str
+
+
 class ReindexOut(BaseModel):
     """Résultat d'une réindexation du corpus."""
 
