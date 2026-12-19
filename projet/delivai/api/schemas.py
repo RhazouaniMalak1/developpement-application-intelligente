@@ -46,3 +46,29 @@ class PredictionOut(BaseModel):
     late_probability: float
     is_late: bool
     threshold: float
+
+
+class QuestionIn(BaseModel):
+    """Question envoyée à l'assistant RAG (max 500 caractères)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    question: str = Field(
+        min_length=2,
+        max_length=500,
+        description="Question posée à l'assistant logistique",
+    )
+
+
+class QuestionOut(BaseModel):
+    """Réponse de l'assistant RAG avec ses sources."""
+
+    reponse: str
+    sources: list[str]
+
+
+class ReindexOut(BaseModel):
+    """Résultat d'une réindexation du corpus."""
+
+    nb_morceaux: int
+    phrases_retirees: list[str]
