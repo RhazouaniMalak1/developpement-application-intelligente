@@ -7,6 +7,7 @@ DATA_PATH = ROOT / "data" / "livraisons.csv"
 MODELS_DIR = ROOT / "models"
 CORPUS_DIR = ROOT / "corpus"
 INDEX_DIR = ROOT / "index"
+LOGS_DIR = ROOT / "logs"
 
 TARGET = "Reached.on.Time_Y.N"
 DROP_COLUMNS = ["ID"]
@@ -33,6 +34,7 @@ class Settings(BaseSettings):
     models_dir: Path = MODELS_DIR
     corpus_dir: Path = CORPUS_DIR
     index_dir: Path = INDEX_DIR
+    logs_dir: Path = LOGS_DIR
 
     @property
     def cors_origins_list(self) -> list[str]:

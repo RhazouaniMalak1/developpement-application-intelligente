@@ -1,0 +1,31 @@
+# Thème DelivAI — appliqué aux composants natifs Streamlit.
+# Les jetons de design (couleurs, rayons) sont centralisés dans ui/delivai_ui/theme.py.
+
+[client]
+toolbarMode = "minimal"
+
+[browser]
+gatherUsageStats = false
+
+[theme]
+base = "light"
+primaryColor = "#101827"
+backgroundColor = "#F7F8FA"
+secondaryBackgroundColor = "#F1F3F6"
+textColor = "#101827"
+linkColor = "#8A6D3B"
+borderColor = "#E4E7EC"
+showWidgetBorder = true
+baseRadius = "8px"
+buttonRadius = "8px"
+baseFontSize = 15
+font = "Inter:https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap, 'Segoe UI', system-ui, sans-serif"
+headingFontWeights = [650, 600, 600, 600, 600, 600]
+chartCategoricalColors = ["#16856A", "#C94C4C", "#101827", "#C5A46D"]
+
+[theme.sidebar]
+backgroundColor = "#101827"
+secondaryBackgroundColor = "#182230"
+textColor = "#E6E9EF"
+borderColor = "#2A3445"
+primaryColor = "#C5A46D"
