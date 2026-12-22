@@ -44,6 +44,8 @@ jobs:
         run: |
           echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u ${{ github.actor }} --password-stdin
           TAG=${GITHUB_REF_NAME}
-          IMAGE=ghcr.io/${{ github.repository_owner }}/delivai:${TAG}
+          # ghcr.io exige un nom d'image en minuscules (le compte contient des majuscules)
+          OWNER=$(echo "${GITHUB_REPOSITORY_OWNER}" | tr '[:upper:]' '[:lower:]')
+          IMAGE=ghcr.io/${OWNER}/delivai:${TAG}
           docker tag delivai:ci "${IMAGE}"
           docker push "${IMAGE}"
