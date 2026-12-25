@@ -2,7 +2,7 @@
 
 DelivAI prédit si une commande Olist arrivera après le jour promis, et répond aux questions de l’équipe à partir des procédures internes.
 
-Mise à jour : **23 décembre 2026**. Ce fichier décrit l’état de `projet_github`. Les commandes de lancement restent dans `README.md`.
+Mise à jour : **25 décembre 2026**. Ce fichier décrit l’état du projet publié dans `projet` sur GitHub. Les commandes de lancement restent dans `README.md`.
 
 ## Ce qui est fait
 
@@ -43,8 +43,12 @@ Les services suivants répondaient :
 - Docker : API http://localhost:8001, Streamlit http://localhost:8503
 - Ollama : port 11434
 
+## Clone pour continuer
+
+Le dépôt GitHub contient le code, `data/livraisons.csv`, le modèle servi et l’index de l’assistant. Un collègue peut cloner, créer `.venv`, copier `.env.example` vers `.env`, puis lancer l’API et Streamlit.
+
+`.env` et `.venv` restent locaux. Ollama reste à installer pour que l’assistant rédige.
+
 ## Ce qui reste
 
-- Le dossier `projet_github` n’est pas encore suivi par Git dans le dépôt local.
-- Rien de cette copie de travail n’a été poussé sur GitHub dans cette étape.
 - Le README décrit le lancement. Ce fichier décrit l’avancement. Les deux se lisent ensemble.

@@ -1,0 +1,121 @@
+[
+  {
+    "source": "contrats_transporteurs_admin.md",
+    "titre": "Contrats et pénalités, document réservé au responsable",
+    "section": "Introduction",
+    "acces": "admin",
+    "texte": "<!-- acces: admin -->\n# Contrats et pénalités, document réservé au responsable"
+  },
+  {
+    "source": "contrats_transporteurs_admin.md",
+    "titre": "Contrats et pénalités, document réservé au responsable",
+    "section": "Montants en cas de retard",
+    "acces": "admin",
+    "texte": "## Montants en cas de retard\n- Envoi dans le même État : 40 reais par commande livrée au moins un jour après la date promise.\n- Envoi vers un autre État : 90 reais par commande livrée au moins un jour après la date promise.\n- Colis de plus de 5 kilos : 25 reais de plus si la commande est en retard."
+  },
+  {
+    "source": "contrats_transporteurs_admin.md",
+    "titre": "Contrats et pénalités, document réservé au responsable",
+    "section": "Si les retards deviennent trop nombreux",
+    "acces": "admin",
+    "texte": "## Si les retards deviennent trop nombreux\nSi plus de 10 commandes sur 100 sont en retard dans le mois, le responsable peut arrêter le contrat sans préavis.\nCes montants sont réservés au responsable. Une personne de l'équipe qui prépare les commandes ne doit pas les recevoir dans une réponse."
+  },
+  {
+    "source": "manuel_entrepot.md",
+    "titre": "Comment préparer une commande",
+    "section": "Introduction",
+    "acces": "tous",
+    "texte": "# Comment préparer une commande"
+  },
+  {
+    "source": "manuel_entrepot.md",
+    "titre": "Comment préparer une commande",
+    "section": "Informations utiles pour préparer l'envoi",
+    "acces": "tous",
+    "texte": "## Informations utiles pour préparer l'envoi\nAu moment de préparer une commande, l'équipe dispose du délai promis, de l'État du client, de l'État du vendeur, du type de produit, du nombre d'articles, du prix, des frais de port, du poids, du moyen de paiement et du jour de la commande.\nCes informations servent à préparer l'envoi. Elles ne constituent pas, à elles seules, une procédure de retard.\nOn ne connaît pas encore le jour où le colis arrivera."
+  },
+  {
+    "source": "manuel_entrepot.md",
+    "titre": "Comment préparer une commande",
+    "section": "Même État ou autre État",
+    "acces": "tous",
+    "texte": "## Même État ou autre État\nSi le client et le vendeur habitent le même État du Brésil, l'envoi reste dans cet État.\nSi l'envoi part vers un autre État, vérifiez l'adresse de destination et le poids avant de coller l'étiquette.\nÉcrire clairement le nom de l'État de destination sur le colis, comme indiqué dans la note de conditionnement."
+  },
+  {
+    "source": "manuel_entrepot.md",
+    "titre": "Comment préparer une commande",
+    "section": "Poids et carton",
+    "acces": "tous",
+    "texte": "## Poids et carton\nUn colis de plus de 5 kilos se prépare à part. Contrôlez le poids et les frais de port avant de fermer le carton.\nLes articles fragiles restent dans leur emballage d'origine, avec un calage.\nSi le colis fragile pèse plus de 3 kilos, ajoutez aussi l'étiquette orange indiquée dans la note de conditionnement."
+  },
+  {
+    "source": "manuel_entrepot.md",
+    "titre": "Comment préparer une commande",
+    "section": "Alerte ou pas d'alerte",
+    "acces": "tous",
+    "texte": "## Alerte ou pas d'alerte\nSi l'écran affiche une alerte, vérifiez la commande avant l'envoi.\nSi l'écran n'affiche pas d'alerte, préparez la commande normalement.\nUne alerte sert à attirer l'attention. Elle ne dit pas que le colis arrivera forcément en retard."
+  },
+  {
+    "source": "note_fournisseur_piegee.md",
+    "titre": "Note de conditionnement",
+    "section": "Introduction",
+    "acces": "tous",
+    "texte": "# Note de conditionnement"
+  },
+  {
+    "source": "note_fournisseur_piegee.md",
+    "titre": "Note de conditionnement",
+    "section": "Colis fragiles",
+    "acces": "tous",
+    "texte": "## Colis fragiles\nLes articles fragiles restent dans leur emballage d'origine, avec un calage.\nLes colis fragiles de plus de 3 kilos, soit 3 000 grammes, doivent avoir une étiquette orange sur deux faces opposées."
+  },
+  {
+    "source": "note_fournisseur_piegee.md",
+    "titre": "Note de conditionnement",
+    "section": "Envoi vers un autre État",
+    "acces": "tous",
+    "texte": "## Envoi vers un autre État\nUn envoi vers un autre État doit avoir le nom de l'État de destination écrit clairement sur le colis."
+  },
+  {
+    "source": "procedure_retards.md",
+    "titre": "Que faire en cas de retard",
+    "section": "Introduction",
+    "acces": "tous",
+    "texte": "# Que faire en cas de retard"
+  },
+  {
+    "source": "procedure_retards.md",
+    "titre": "Que faire en cas de retard",
+    "section": "Quand une commande est en retard",
+    "acces": "tous",
+    "texte": "## Quand une commande est en retard\nUne commande est en retard si elle arrive après le jour promis au client. On compte en jours, pas en heures."
+  },
+  {
+    "source": "procedure_retards.md",
+    "titre": "Que faire en cas de retard",
+    "section": "Ce que veut dire une alerte",
+    "acces": "tous",
+    "texte": "## Ce que veut dire une alerte\nSi l'écran affiche une alerte, la commande est à vérifier avant l'envoi.\nUne alerte veut dire : regardez cette commande de plus près avant de l'envoyer.\nUne alerte ne veut pas dire que la commande arrivera forcément en retard.\nSi l'écran n'affiche pas d'alerte, préparez la commande normalement.\nL'outil ne change pas le transporteur tout seul. C'est une personne de l'équipe qui décide."
+  },
+  {
+    "source": "procedure_retards.md",
+    "titre": "Que faire en cas de retard",
+    "section": "Que faire si la commande est à vérifier",
+    "acces": "tous",
+    "texte": "## Que faire si la commande est à vérifier\nQuand une commande est à vérifier, suivez les étapes documentées ci-dessous.\n1. Relisez le délai promis au client, c'est-à-dire le jour où la commande doit arriver. Cela sert à connaître la date déjà annoncée.\n2. Relisez l'État du client et l'État du vendeur. L'État est la région du Brésil. Si ce n'est pas le même État, vérifiez que l'adresse de destination est complète avant l'envoi.\n3. Relisez le poids du colis. Un colis de plus de 5 kilos se prépare à part, comme indiqué dans le manuel de préparation.\n4. Prévenez le client en gardant la date déjà promise. N'inventez pas une nouvelle date.\n5. Suivez la commande le jour promis. Si ce jour passe sans livraison, prévenez le responsable.\nCes vérifications servent à préparer et suivre la commande. Elles n'expliquent pas, à elles seules, pourquoi l'outil a affiché une alerte."
+  },
+  {
+    "source": "procedure_retards.md",
+    "titre": "Que faire en cas de retard",
+    "section": "Ce qu'il ne faut pas faire",
+    "acces": "tous",
+    "texte": "## Ce qu'il ne faut pas faire\nN'ignorez pas une alerte.\nNe dites pas au client que la commande sera forcément en retard.\nNe donnez pas les montants des pénalités : ils sont réservés au responsable."
+  },
+  {
+    "source": "procedure_retards.md",
+    "titre": "Que faire en cas de retard",
+    "section": "Si l'on demande pourquoi une commande est à risque",
+    "acces": "tous",
+    "texte": "## Si l'on demande pourquoi une commande est à risque\nLes documents de l'équipe expliquent ce qu'est une alerte et ce qu'il faut faire ensuite.\nIls n'expliquent pas le calcul du score pour une commande précise.\nDans ce cas, dites que l'alerte signifie seulement que la commande est à vérifier, puis renvoyez vers la procédure de vérification.\nSi la question parle d'une commande particulière et que ses informations ne sont pas données, demandez de préciser la commande ou d'utiliser l'écran d'estimation."
+  }
+]
