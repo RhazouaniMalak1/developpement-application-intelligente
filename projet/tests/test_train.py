@@ -20,6 +20,7 @@ def test_feature_columns_exclut_cible_et_id():
     df = load_data()
     cols = feature_columns(df)
     assert TARGET not in cols
+    assert "date_achat" not in cols
     assert "ID" not in cols
 
 

@@ -6,7 +6,7 @@ from delivai.config import SEED, TASK
 
 
 def candidates() -> dict[str, object]:
-    """Retourne la baseline en premier, puis au moins trois modèles candidats."""
+    """Baseline, puis modèles pondérés : le retard Olist est rare."""
     if TASK == "regression":
         return {
             "baseline": DummyRegressor(strategy="mean"),
@@ -14,14 +14,21 @@ def candidates() -> dict[str, object]:
 
     return {
         "baseline": DummyClassifier(strategy="most_frequent"),
-        "logreg": LogisticRegression(max_iter=1000, random_state=SEED),
+        "logreg": LogisticRegression(
+            C=0.1,
+            class_weight="balanced",
+            max_iter=1000,
+            random_state=SEED,
+        ),
         "random_forest": RandomForestClassifier(
             n_estimators=200,
             max_depth=10,
+            class_weight="balanced",
             random_state=SEED,
         ),
         "hist_gradient_boosting": HistGradientBoostingClassifier(
             max_depth=6,
+            class_weight="balanced",
             random_state=SEED,
         ),
     }

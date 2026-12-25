@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <title>DelivAI — présentation du projet</title>
+  <style>
+    @page { size: A4; margin: 18mm 16mm 20mm 16mm; }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      color: #0f172a;
+      font-family: "Segoe UI", Calibri, Arial, sans-serif;
+      font-size: 11.5pt;
+      line-height: 1.45;
+    }
+    h1, h2, h3 { color: #0b1f4b; margin: 0 0 8px; }
+    h1 { font-size: 26pt; line-height: 1.15; }
+    h2 { font-size: 15pt; margin-top: 22px; border-bottom: 2px solid #1d4ed8; padding-bottom: 4px; }
+    h3 { font-size: 12.5pt; margin-top: 14px; }
+    p { margin: 0 0 8px; }
+    ul, ol { margin: 0 0 10px; padding-left: 20px; }
+    li { margin-bottom: 4px; }
+    .cover {
+      background: #0b1f4b;
+      color: #f8fafc;
+      padding: 28px 28px 24px;
+      border-radius: 12px;
+      margin-bottom: 18px;
+    }
+    .cover h1, .cover p { color: #f8fafc; }
+    .cover .kicker { letter-spacing: 0.08em; text-transform: uppercase; font-size: 10pt; color: #93c5fd; margin-bottom: 8px; }
+    .cover .meta { margin-top: 14px; color: #dbe4f0; font-size: 10.5pt; }
+    .cards { display: table; width: 100%; border-spacing: 8px 0; margin: 10px 0 14px; }
+    .card {
+      display: table-cell;
+      width: 33%;
+      background: #f4f7fb;
+      border: 1px solid #e6edf5;
+      border-radius: 10px;
+      padding: 10px 12px;
+      vertical-align: top;
+    }
+    .card strong { display: block; color: #1d4ed8; font-size: 13pt; }
+    table { width: 100%; border-collapse: collapse; margin: 8px 0 12px; font-size: 10.5pt; }
+    th, td { border: 1px solid #dbe4f0; padding: 6px 8px; text-align: left; vertical-align: top; }
+    th { background: #e8eef8; color: #0b1f4b; }
+    .note {
+      background: #f4f7fb;
+      border-left: 4px solid #1d4ed8;
+      padding: 8px 12px;
+      margin: 10px 0 12px;
+    }
+    .small { color: #334155; font-size: 10pt; }
+    .footer { margin-top: 18px; color: #475569; font-size: 9.5pt; }
+    code { font-family: Consolas, "Courier New", monospace; font-size: 10pt; }
+  </style>
+</head>
+<body>
+  <section class="cover">
+    <p class="kicker">Développement d’application intelligente</p>
+    <h1>DelivAI</h1>
+    <p>Prédiction des retards de livraison et assistant pour les procédures internes.</p>
+    <p class="meta">Document pour les collègues · Malak Rhazouani · 23 décembre 2026<br>
+    Projet GitHub : dossier <code>projet_github</code><br>
+    Lancement : <code>README.md</code> · Avancement : <code>docs/avancement.md</code></p>
+  </section>
+
+  <h2>1. En une phrase</h2>
+  <p>DelivAI aide une équipe logistique à repérer, au moment de l’achat, les commandes qui risquent d’arriver après le jour promis, puis à suivre la procédure interne si une commande est à vérifier.</p>
+  <div class="note">
+    Une alerte veut dire : cette commande est à vérifier. Elle ne veut pas dire que la commande arrivera forcément en retard. La décision reste humaine.
+  </div>
+
+  <h2>2. Le problème</h2>
+  <p>Dans le commerce en ligne, un retard de livraison provoque des réclamations et peut entraîner des pénalités. L’équipe a besoin d’un outil simple pour :</p>
+  <ul>
+    <li>estimer le risque de retard avec les informations connues à l’achat ;</li>
+    <li>voir l’historique des commandes déjà livrées ;</li>
+    <li>retrouver rapidement la bonne procédure ;</li>
+    <li>réserver certaines informations, comme les pénalités, au responsable.</li>
+  </ul>
+
+  <h2>3. Ce que l’application fait</h2>
+  <div class="cards">
+    <div class="card"><strong>Prédire</strong>Un score de retard et une alerte si le score atteint 60 %.</div>
+    <div class="card"><strong>Suivre</strong>Un tableau de bord, un historique des estimations, et le statut réel après livraison.</div>
+    <div class="card"><strong>Expliquer</strong>Un assistant qui répond à partir des documents de l’équipe, avec le titre et la section utilisés.</div>
+  </div>
+  <p>L’opérateur décrit une commande : délai promis, États du client et du vendeur, catégorie, nombre d’articles, prix, frais de port, poids, paiement et jour de la semaine. DelivAI renvoie un score, le seuil, et indique s’il faut vérifier la commande.</p>
+  <p>Le score n’est pas une chance exacte de retard. Sur le jeu de test, la précision est 0,063 : la plupart des alertes de cette période n’étaient pas de vrais retards. Une alerte demande donc une vérification, pas une conclusion automatique.</p>
+
+  <h2>4. Qui utilise DelivAI</h2>
+  <table>
+    <tr><th>Rôle</th><th>Ce qu’il peut faire</th></tr>
+    <tr><td>Opérateur</td><td>Estimer un retard, consulter l’historique, poser une question, lire les documents autorisés, renseigner le statut réel après livraison.</td></tr>
+    <tr><td>Responsable</td><td>Tout ce que fait l’opérateur, plus les documents réservés, notamment les contrats et pénalités, et la réindexation des documents.</td></tr>
+  </table>
+  <p>Il n’y a pas de comptes utilisateurs. Le rôle vient de la clé saisie. La clé opérateur et la clé responsable restent dans le fichier <code>.env</code>, hors du code.</p>
+
+  <h2>5. Les données</h2>
+  <p>Le modèle servi utilise le jeu public <strong>Brazilian E-Commerce Public Dataset by Olist</strong>. Le fichier préparé est <code>data/livraisons.csv</code> : 96 470 commandes livrées, du 15 septembre 2016 au 29 août 2018.</p>
+  <ul>
+    <li>La cible <code>retard</code> vaut 1 quand le jour de livraison est après le jour promis.</li>
+    <li>Environ 6,8 % des commandes livrées sont en retard.</li>
+    <li>La date d’achat sert seulement à découper les données dans le temps. Elle n’est pas une variable du modèle.</li>
+    <li>La date réelle de livraison sert seulement à construire la cible. Elle n’est pas donnée au modèle au moment de la prédiction.</li>
+  </ul>
+  <p>Les variables utilisées sont : délai promis, État du client, État du vendeur, même État, catégorie, nombre d’articles, prix total, frais de port, poids en grammes, type de paiement, jour de la semaine. Les États sont ceux du Brésil.</p>
+
+  <h2>6. Le modèle</h2>
+  <p>Le modèle retenu est une régression logistique équilibrée. Le seuil d’alerte est 0,6, soit 60 %. Le découpage est chronologique : le test garde les 20 % d’achats les plus récents. Le modèle et le seuil ont été choisis sur la validation, avec la métrique F1, parce que le retard est rare. Le test a été lu ensuite.</p>
+  <table>
+    <tr><th></th><th>Exactitude</th><th>Précision</th><th>Rappel</th><th>F1</th></tr>
+    <tr><td>Validation</td><td>0,801</td><td>0,170</td><td>0,509</td><td>0,255</td></tr>
+    <tr><td>Test</td><td>0,728</td><td>0,063</td><td>0,485</td><td>0,111</td></tr>
+  </table>
+  <p>Le F1 de test est plus bas que celui de validation parce que la période récente a moins de retards : environ 7,6 % sur l’entraînement et 3,5 % sur le test. Le modèle a été produit avec scikit-learn 1.8.0.</p>
+
+  <h2>7. Comment l’application est organisée</h2>
+  <ol>
+    <li>Les fichiers Olist sont transformés en <code>data/livraisons.csv</code>.</li>
+    <li>L’entraînement écrit le modèle dans <code>models/</code>.</li>
+    <li>L’API FastAPI charge le modèle et l’index des documents.</li>
+    <li>La page web et l’écran Streamlit appellent l’API avec la clé.</li>
+    <li>Le paquet Python <code>delivai</code> peut aussi prédire sans passer par l’API.</li>
+  </ol>
+  <p>L’API expose notamment :</p>
+  <ul>
+    <li><code>GET /health</code> : contrôle public, sans clé ;</li>
+    <li><code>POST /v1/predict</code> : estimation, enregistrée dans le journal sans la clé ;</li>
+    <li><code>GET /v1/predictions</code> : historique des estimations ;</li>
+    <li><code>POST /v1/predictions/{id}/statut</code> : statut réel après livraison ;</li>
+    <li><code>POST /v1/question</code> : question à l’assistant ;</li>
+    <li><code>GET /v1/documents</code> : documents autorisés pour le rôle ;</li>
+    <li><code>POST /v1/reindex</code> : réservé au responsable.</li>
+  </ul>
+
+  <h2>8. Les écrans</h2>
+  <h3>Streamlit</h3>
+  <p>La navigation latérale ouvre :</p>
+  <ul>
+    <li><strong>Tableau de bord</strong> : commandes livrées, retards constatés, estimations enregistrées, commandes à vérifier, évolution mensuelle du taux de retard ;</li>
+    <li><strong>Prédiction</strong> : formulaire de commande, score, seuil, alerte ou absence d’alerte ;</li>
+    <li><strong>Assistant RAG</strong> : question, réponse, documents utilisés ;</li>
+    <li><strong>Historique</strong> : estimations enregistrées, filtres, statut réel ;</li>
+    <li><strong>Documents</strong> : seulement les documents autorisés pour le rôle ;</li>
+    <li><strong>Administration</strong> : visible avec la clé du responsable, pour réindexer.</li>
+  </ul>
+  <p>Tant que la livraison n’a pas eu lieu, le statut réel reste « Non disponible ». Il se renseigne ensuite.</p>
+  <h3>Page web</h3>
+  <p>La page HTML permet d’estimer un retard et de poser une question. Elle appelle la même API.</p>
+
+  <h2>9. L’assistant documentaire</h2>
+  <p>L’assistant répond en français simple à partir de quatre documents internes : procédure des retards, manuel d’entrepôt, note fournisseur, et contrat réservé au responsable. Il a besoin d’Ollama, avec les modèles <code>qwen3-embedding:0.6b</code> et <code>qwen2.5:1.5b</code>.</p>
+  <ul>
+    <li>La recherche combine le sens du texte et les mots communs.</li>
+    <li>Le rôle est filtré avant la recherche : un opérateur ne reçoit pas le contrat administrateur.</li>
+    <li>La réponse cite le titre, la section et le passage utilisés.</li>
+    <li>L’assistant n’explique pas le calcul du score d’une commande précise. Dans ce cas, il renvoie vers la procédure de vérification.</li>
+    <li>Si Ollama ne rédige pas, l’écran demande de réessayer.</li>
+  </ul>
+  <p>Quand une commande est à vérifier, la procédure demande de relire le délai promis, les États, le poids, de prévenir le client en gardant la date déjà promise, puis de suivre la commande le jour promis.</p>
+
+  <h2>10. Sécurité et limites</h2>
+  <ul>
+    <li>La clé passe dans l’en-tête <code>X-API-Key</code>, jamais dans l’adresse.</li>
+    <li>Les accès sont journalisés sans la clé et sans le corps de la requête.</li>
+    <li>Les origines web autorisées sont limitées à la page locale.</li>
+    <li>Une alerte peut être une fausse alerte. Le taux de retard change selon l’État et selon la période.</li>
+    <li>Seules les commandes finalement livrées sont dans la table d’entraînement.</li>
+    <li>L’outil ne contacte pas les transporteurs et ne change pas une décision tout seul.</li>
+  </ul>
+
+  <h2>11. Ce que j’ai fait</h2>
+  <p>Le travail a suivi les TP du cours, d’abord sur le projet d’exemple MaintAI, puis sur le projet de prédiction des retards.</p>
+  <table>
+    <tr><th>Étape</th><th>Travail réalisé</th></tr>
+    <tr><td>TP0</td><td>Comparer une baseline et plusieurs modèles, puis choisir un modèle à partir d’une métrique définie à l’avance.</td></tr>
+    <tr><td>TP1</td><td>Servir le modèle derrière une API FastAPI, avec validation des entrées.</td></tr>
+    <tr><td>TP2</td><td>Tester l’API, protéger les routes par une clé, et appeler le service depuis un client.</td></tr>
+    <tr><td>TP3</td><td>Ajouter une interface Streamlit pour utiliser le service sans écrire de requête.</td></tr>
+    <tr><td>TP4</td><td>Transformer le code en paquet Python installable, avec une commande de prédiction.</td></tr>
+    <tr><td>TP5</td><td>Suivre les entraînements avec MLflow et contrôler les fichiers servis avec DVC.</td></tr>
+  </table>
+  <p>Ensuite, j’ai construit le projet de retards de livraison, puis je l’ai adapté dans <code>projet_github</code> au jeu Olist. Sur cette version GitHub, le travail comprend :</p>
+  <ul>
+    <li>la préparation des 96 470 commandes Olist et la définition de la cible de retard ;</li>
+    <li>le découpage chronologique, le choix du modèle et du seuil, et la documentation des scores ;</li>
+    <li>l’API protégée, le journal des estimations, le journal des accès, et le statut réel après livraison ;</li>
+    <li>la page web et l’interface Streamlit avec tableau de bord, prédiction, assistant, historique, documents et administration ;</li>
+    <li>l’assistant RAG : index des documents, filtre par rôle, citations, questions de suivi ;</li>
+    <li>les tests automatiques de l’API, du journal, de l’assistant et de l’interface ;</li>
+    <li>les fichiers Docker pour lancer l’API et Streamlit dans des conteneurs ;</li>
+    <li>un environnement Python dédié dans <code>projet_github\.venv</code>.</li>
+  </ul>
+  <p>Le dossier local <code>projet</code> a servi de point de départ. La version présentée ici est celle de <code>projet_github</code>, adaptée au jeu Olist et complétée par l’assistant documentaire.</p>
+
+  <h2>12. README et avancement</h2>
+  <p>Deux fichiers du projet se lisent ensemble :</p>
+  <ul>
+    <li><code>README.md</code> explique ce que fait DelivAI et comment le lancer : installation, API, page web, Streamlit, paquet Python et assistant.</li>
+    <li><code>docs/avancement.md</code> dit où en est le projet au 23 décembre 2026 : ce qui est fait, les services, et ce qui reste.</li>
+  </ul>
+  <h3>Avancement au 23 décembre 2026</h3>
+  <table>
+    <tr><th>Partie</th><th>État</th></tr>
+    <tr><td>Données Olist</td><td>Fait. 96 470 commandes dans <code>data/livraisons.csv</code>.</td></tr>
+    <tr><td>Modèle</td><td>Fait. Régression logistique, seuil 0,6, scikit-learn 1.8.0.</td></tr>
+    <tr><td>API, page web, Streamlit</td><td>Fait. Prédiction, historique, statut réel, documents selon le rôle.</td></tr>
+    <tr><td>Assistant RAG</td><td>Fait. Index présent. Ollama nécessaire pour répondre.</td></tr>
+    <tr><td>Environnement Python</td><td>Fait. <code>projet_github\.venv</code>.</td></tr>
+    <tr><td>Docker</td><td>Fait. API et Streamlit peuvent tourner dans des conteneurs.</td></tr>
+    <tr><td>Git</td><td>Pas encore suivi dans le dépôt local. Rien n’a été poussé dans cette étape.</td></tr>
+  </table>
+  <p>Au 23 décembre 2026, l’API locale répondait sur le port 8000, la page web sur 5500, Streamlit DelivAI sur 8502, et Docker sur 8001 et 8503. Le port 8501 était déjà pris par un autre projet.</p>
+
+  <h2>13. Comment ouvrir l’application</h2>
+  <p>Les commandes complètes sont dans <code>README.md</code>. Depuis le dossier <code>projet_github</code>, avec l’environnement activé :</p>
+  <ul>
+    <li>API : <code>uvicorn delivai.api.main:app --env-file .env --port 8000</code>, puis <a href="http://localhost:8000/docs">http://localhost:8000/docs</a></li>
+    <li>Page web : <code>python -m http.server 5500 -d web</code>, puis <a href="http://localhost:5500">http://localhost:5500</a></li>
+    <li>Streamlit : <code>python -m streamlit run ui/app.py</code>, puis <a href="http://localhost:8501">http://localhost:8501</a></li>
+  </ul>
+  <p class="small">Si un port est déjà pris, il faut en choisir un autre et indiquer la même adresse dans l’écran. La clé se demande à un responsable. Elle n’est pas écrite dans ce document.</p>
+
+  <h2>14. En résumé pour l’équipe</h2>
+  <p>DelivAI ne remplace pas l’équipe. Il signale les commandes à regarder de plus près, garde une trace des estimations, et aide à retrouver la procédure. Le modèle reste limité : le retard est rare, donc beaucoup d’alertes demandent une vérification qui ne confirmera pas un retard. C’est pour cela que l’alerte ouvre une procédure, et non une décision automatique.</p>
+
+  <p class="footer">Sources internes : <code>README.md</code>, <code>docs/avancement.md</code>, <code>docs/etude-de-conception.md</code>, <code>docs/choix-modele.md</code>, <code>models/model_info.json</code>. Les chiffres de ce document sont ceux du modèle servi.</p>
+</body>
+</html>
