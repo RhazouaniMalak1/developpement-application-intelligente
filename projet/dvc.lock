@@ -1,0 +1,20 @@
+schema: '2.0'
+stages:
+  fichiers_servis:
+    cmd: python -c "from pathlib import Path; assert 
+      Path('data/livraisons.csv').is_file(); assert 
+      Path('models/model.joblib').is_file(); assert 
+      Path('models/model_info.json').is_file()"
+    deps:
+    - path: data/livraisons.csv
+      hash: md5
+      md5: 200a18154ae4d712f0cdad876afef1f1
+      size: 8289618
+    - path: models/model.joblib
+      hash: md5
+      md5: 6d330774c7a08346e22439e764b921a3
+      size: 8202
+    - path: models/model_info.json
+      hash: md5
+      md5: 5bcf726781c2071b39415b85fffffc7c
+      size: 751

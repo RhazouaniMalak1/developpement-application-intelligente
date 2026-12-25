@@ -1,0 +1,13 @@
+colonne,manquants,n_uniques,dtype
+ID,0,10999,int64
+Warehouse_block,0,5,str
+Mode_of_Shipment,0,3,str
+Customer_care_calls,0,6,int64
+Customer_rating,0,5,int64
+Cost_of_the_Product,0,215,int64
+Prior_purchases,0,8,int64
+Product_importance,0,3,str
+Gender,0,2,str
+Discount_offered,0,65,int64
+Weight_in_gms,0,4034,int64
+Reached.on.Time_Y.N,0,2,int64

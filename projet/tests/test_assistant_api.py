@@ -99,6 +99,8 @@ def test_question_operateur_vs_admin(client_rag):
     )
     assert r_op.status_code == 200
     assert "secret.md" not in r_op.json()["sources"]
+    assert "150" not in r_op.json()["reponse"]
+    assert "réservée au responsable" in r_op.json()["reponse"]
 
     r_adm = client_rag.post(
         "/v1/question",
@@ -107,6 +109,12 @@ def test_question_operateur_vs_admin(client_rag):
     )
     assert r_adm.status_code == 200
     assert r_adm.json()["sources"] == ["secret.md"]
+    citations = r_adm.json()["citations"]
+    assert citations
+    assert citations[0]["document"] == "secret.md"
+    assert citations[0]["titre"]
+    assert citations[0]["section"]
+    assert "150" in citations[0]["passage"]
 
 
 def test_reindex_interdit_operateur_403_autorise_admin_200(client_rag):
@@ -116,3 +124,25 @@ def test_reindex_interdit_operateur_403_autorise_admin_200(client_rag):
     r_adm = client_rag.post("/v1/reindex", headers=ADMIN_HEADERS)
     assert r_adm.status_code == 200
     assert r_adm.json()["nb_morceaux"] == 2
+
+
+def test_session_et_documents_respectent_le_role(client_rag):
+    assert client_rag.get("/v1/session").status_code == 401
+    assert client_rag.get("/v1/documents").status_code == 401
+
+    session_op = client_rag.get("/v1/session", headers=OP_HEADERS)
+    assert session_op.status_code == 200
+    assert session_op.json() == {"role": "operateur"}
+    docs_op = client_rag.get("/v1/documents", headers=OP_HEADERS).json()["documents"]
+    fichiers_op = [doc["fichier"] for doc in docs_op]
+    assert "public.md" in fichiers_op
+    assert "secret.md" not in fichiers_op
+    assert all("150" not in doc["contenu"] for doc in docs_op)
+
+    session_adm = client_rag.get("/v1/session", headers=ADMIN_HEADERS)
+    assert session_adm.status_code == 200
+    assert session_adm.json() == {"role": "admin"}
+    docs_adm = client_rag.get("/v1/documents", headers=ADMIN_HEADERS).json()["documents"]
+    fichiers_adm = [doc["fichier"] for doc in docs_adm]
+    assert "public.md" in fichiers_adm
+    assert "secret.md" in fichiers_adm

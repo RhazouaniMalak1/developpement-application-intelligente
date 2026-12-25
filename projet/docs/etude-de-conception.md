@@ -1,44 +1,41 @@
-# Étude de conception — DelivAI (Prédiction de retard de livraison + RAG)
-**Version :** brouillon (à passer en « finale » une fois l'architecture complète déployée)
+# Étude de conception — DelivAI (Prédiction de retard de livraison)
+**Version :** brouillon. Le projet suit les étapes TP0 à TP4, puis l'assistant RAG.
 
 ## 1. Contexte et objectif
-Dans la chaîne logistique e-commerce, les retards de livraison génèrent des réclamations clients et des pénalités. **DelivAI** vise à :
-1. **Prédire à l'expédition** le risque de retard d'une commande à partir de ses caractéristiques (modèle de Machine Learning).
-2. **Assister les opérateurs et administrateurs** via un assistant **RAG** capable de répondre aux questions sur les procédures transporteurs, les contrats SLA et la gestion des incidents, en citant ses sources.
+Dans la chaîne logistique e-commerce, les retards de livraison génèrent des réclamations clients et des pénalités. **DelivAI** prédit, au moment de l'achat, si une commande Olist arrivera après la date promise. Il répond aussi aux questions des opérateurs à partir des procédures internes.
 
 ## 2. Utilisateurs et besoins
-- **Opérateurs logistiques :** consulter l'historique des livraisons, obtenir une probabilité de retard pour une commande, poser des questions sur les procédures standards.
-- **Administrateurs :** accéder en plus aux documents sensibles (grilles de pénalités / contrats fournisseurs) et déclencher la réindexation du corpus RAG.
+- **Opérateurs logistiques :** consulter l'historique, obtenir un score de retard, et poser une question sur les procédures.
+- **Administrateur :** réindexer le corpus et consulter les documents réservés, notamment les pénalités.
 
 ## 3. Périmètre fonctionnel
-- **Inclus :** pipeline d'entraînement reproductible, API REST sécurisée par clé API et rôles, interface Streamlit, assistant RAG avec citations et filtrage d'injections, suivi MLflow/DVC, conteneurisation Docker et CI/CD GitHub Actions.
-- **Exclus :** connexion temps réel aux API externes des transporteurs (météo, GPS), prise de décision automatique sans validation humaine.
+- **Inclus :** entraînement, API protégée par clé, page web, interface Streamlit, paquet Python, assistant RAG avec filtre par rôle.
+- **Plus tard :** suivi MLflow/DVC si le TP correspondant le demande.
+- **Exclus :** connexion temps réel aux transporteurs, décision automatique sans contrôle humain.
 
 ## 4. Données
-- **Source :** *E-Commerce Shipping Data* (Kaggle : `https://www.kaggle.com/datasets/prachi13/customer-analytics`), licence publique Kaggle / CC0.
-- **Fichier local :** `data/livraisons.csv` (10 999 lignes, 12 colonnes).
-- **Variables d'entrée (10 colonnes) :**
-  - Numériques : `Customer_care_calls`, `Customer_rating`, `Cost_of_the_Product`, `Prior_purchases`, `Discount_offered`, `Weight_in_gms`.
-  - Catégorielles : `Warehouse_block`, `Mode_of_Shipment`, `Product_importance`, `Gender`.
-- **Colonne exclue :** `ID` (identifiant technique sans pouvoir prédictif).
-- **Cible (`TARGET`) :** `Reached.on.Time_Y.N` (`1` = livraison en retard, `0` = à l'heure ; ~59,7 % de classe `1` et ~40,3 % de classe `0`).
-- **Données personnelles :** Aucune donnée directement identifiante (pas de nom, e-mail, téléphone ou adresse). Attention toutefois à la colonne `Gender` (donnée démographique à surveiller pour éviter tout biais).
+- **Source :** Brazilian E-Commerce Public Dataset by Olist, licence CC BY-NC-SA 4.0. Préparation : `data/preparer_olist.py`.
+- **Fichier local :** `data/livraisons.csv` (96 470 commandes livrées). L'ancien jeu d'expédition reste dans `data/expeditions_kaggle.csv` et n'entraîne plus le modèle.
+- **Variables connues à l'achat :** délai promis, États, même État, catégorie, nombre d'articles, prix, frais de port, poids, paiement, jour.
+- **Colonne exclue des entrées :** `date_achat`. Elle sert seulement au découpage chronologique.
+- **Cible :** `retard` vaut 1 si le jour d'arrivée est après le jour promis. Environ 6,8 % des commandes livrées.
+- **Corpus :** quatre documents dans `corpus/`, découpés par section. Le contrat est réservé à l'administrateur. Les informations connues à l'achat ne sont pas une procédure de retard. La phrase piégée de la note fournisseur est retirée à l'indexation.
 
 ## 5. Métriques, baseline et critères d'acceptation
-- **Tâche :** Classification binaire (`TASK = "classification"`).
-- **Jeu de test :** 20 % des données, découpage aléatoire stratifié (`SPLIT = "random"`, `SEED = 42`), tenu strictement à l'écart de l'entraînement.
-- **Baseline :** `DummyClassifier(strategy="most_frequent")`, qui prédit toujours la classe majoritaire (`1`). Elle obtient `accuracy = 0.5968`, `recall = 1.0000`, mais `f1_macro = 0.3738` (car elle ignore totalement la classe `0`).
-- **Métrique principale (`MAIN_METRIC`) :** **`f1_macro`**, car le système doit équilibrer la détection des retards et la reconnaissance des livraisons à l'heure sans tout classer en retard comme la baseline.
-- **Critère d'acceptation :** **`f1_macro >= 0.65`** sur le jeu de test (et battre nettement la baseline `0.3738`).
+- **Tâche :** classification binaire.
+- **Test :** les 20 % d'achats les plus récents. La validation est la fin du bloc d'entraînement. Le test ne choisit ni le modèle ni le seuil.
+- **Baseline :** toujours « à l'heure ». Son rappel est 0.
+- **Métrique principale :** F1, parce que le retard est rare.
+- **Critère :** un F1 de validation strictement supérieur à celui de la baseline.
 
 ## 6. Architecture
-*(À compléter en fin de projet : schéma données, entraînement, modèle, API, RAG, clients, ports et dossiers).*
+Les CSV Olist sont transformés en `livraisons.csv`. L'entraînement choisit le modèle et le seuil, puis écrit `models/`. L'API charge ce modèle et l'index des documents. La page web et Streamlit appellent l'API avec la clé. Le paquet Python peut prédire sans l'API.
 
 ## 7. Choix technologiques
-*(À compléter en fin de projet : justifications pour scikit-learn, FastAPI, Pydantic, Streamlit, Ollama, MLflow, DVC, Docker, GitHub Actions et alternatives écartées).*
+scikit-learn pour le modèle, FastAPI et Pydantic pour l'API, Streamlit et une page HTML pour les écrans, Ollama pour la recherche et la rédaction des réponses.
 
 ## 8. Risques, éthique et confidentialité
-*(À compléter en fin de projet : gestion des secrets `.env`, coût d'une fausse prédiction/hallucination, biais éventuel sur `Gender`, contrôle humain, défense contre l'injection de prompt).*
+Les clés restent dans `.env`. Une alerte peut être une fausse alerte : environ une alerte sur seize était un vrai retard sur le test. Le taux de retard n'est pas le même selon l'État ni selon la période. Une alerte demande une vérification humaine. Les pénalités ne sont visibles qu'avec la clé administrateur.
 
 ## 9. Limites et hors périmètre
-*(À compléter en fin de projet : absence de variable temporelle, plafond de performance ~67-68 %, limites du LLM local).*
+Le retard est rare, donc la précision reste faible. Le F1 de test (0,111) est plus bas que celui de validation (0,255), parce que la période récente a moins de retards. Le score n'est pas une probabilité calibrée. Seules les commandes finalement livrées sont dans la table. L'assistant a besoin d'Ollama. S'il ne rédige pas, l'écran indique de réessayer. Il n'explique pas le calcul d'une commande précise. Le jeu de questions de l'assistant est dans `tests/questions_rag.json`.
