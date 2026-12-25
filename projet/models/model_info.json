@@ -1,0 +1,37 @@
+{
+  "model_name": "logreg",
+  "task": "classification",
+  "target": "retard",
+  "main_metric": "f1",
+  "threshold": 0.6,
+  "features": [
+    "delai_promis_jours",
+    "etat_client",
+    "etat_vendeur",
+    "meme_etat",
+    "categorie",
+    "nb_articles",
+    "prix_total",
+    "frais_port",
+    "poids_g",
+    "type_paiement",
+    "jour_semaine"
+  ],
+  "metrics": {
+    "accuracy": 0.8008,
+    "recall": 0.5087,
+    "precision": 0.1697,
+    "f1": 0.2545,
+    "f1_macro": 0.5698,
+    "threshold": 0.6
+  },
+  "metrics_test": {
+    "accuracy": 0.7281,
+    "recall": 0.4852,
+    "precision": 0.0626,
+    "f1": 0.1108,
+    "f1_macro": 0.4752
+  },
+  "selection": "validation_chronologique",
+  "sklearn_version": "1.8.0"
+}

@@ -4,24 +4,31 @@ Le projet suit les mêmes étapes que le projet local, sur le jeu Olist, puis aj
 
 Les commandes viennent du jeu public **Brazilian E-Commerce Public Dataset by Olist**. `data/preparer_olist.py` construit `data/livraisons.csv`. La cible vaut 1 quand la livraison dépasse la date promise.
 
-## Installation
+Le dépôt contient déjà les fichiers nécessaires pour continuer : `data/livraisons.csv`, `models/model.joblib`, `models/model_info.json` et `index/`. Les clés restent hors Git : copiez `.env.example` vers `.env`.
 
-Le modèle servi a été produit avec scikit-learn 1.8.0. `requirements.txt` fixe cette version. N'utilisez pas 1.6.1 pour relire `models/model.joblib`.
+## Cloner et installer
+
+Sur GitHub, le projet est dans le dossier `projet`.
 
 ```powershell
-cd projet_github
+git clone https://github.com/RhazouaniMalak1/developpement-application-intelligente.git
+cd developpement-application-intelligente/projet
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
 pip install -r requirements.txt
 pip install -e .
+copy .env.example .env
 python -m pytest
 ```
 
-Sur un environnement propre, restaurez les fichiers avant de prédire :
+Le modèle servi a été produit avec scikit-learn 1.8.0. `requirements.txt` fixe cette version. N'utilisez pas 1.6.1 pour relire `models/model.joblib`.
 
-1. Données : `python data/preparer_olist.py` écrit `data/livraisons.csv` (96 470 commandes).
-2. Modèle : si `models/model.joblib` et `models/model_info.json` sont déjà présents, ne réentraînez pas. `model_info.json` doit indiquer `sklearn_version` 1.8.0 et le seuil 0,6. Sinon seulement : `python -m delivai.train`.
-3. Documents : installez Ollama, puis `ollama pull qwen3-embedding:0.6b` et `ollama pull qwen2.5:1.5b`.
-4. Index : `python -m delivai.rag.index`.
-5. Clés : `copy .env.example .env`, puis remplacez les valeurs. L'API lit `.env`.
+Sur une machine neuve, après le clone :
+
+1. Données : `data/livraisons.csv` est déjà présent (96 470 commandes). Relancez `python data/preparer_olist.py` seulement pour reconstruire la table.
+2. Modèle : `models/model.joblib` et `models/model_info.json` sont déjà présents. Ne réentraînez pas. `model_info.json` doit indiquer `sklearn_version` 1.8.0 et le seuil 0,6.
+3. Documents : installez Ollama, puis `ollama pull qwen3-embedding:0.6b` et `ollama pull qwen2.5:1.5b`. L'index déjà présent suffit pour chercher. Relancez `python -m delivai.rag.index` seulement si le corpus change.
+4. Clés : `copy .env.example .env`, puis remplacez les valeurs. L'API lit `.env`. `.env` n'est pas dans le dépôt.
 
 Ports documentés : API 8000, page web 5500, Streamlit 8501. Si un port est déjà pris, changez-le au lancement et indiquez la même adresse dans l'écran.
 

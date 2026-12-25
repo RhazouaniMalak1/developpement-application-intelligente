@@ -2,12 +2,9 @@
 .env
 __pycache__/
 *.pyc
-data/*.csv
-models/
 mlflow.db
 mlruns/
 logs/
-index/
 dist/
 build/
 *.egg-info/
