@@ -8,5 +8,6 @@ fastapi==0.165.2
 uvicorn[standard]==0.58.0
 pydantic-settings==2.16.4
 httpx==0.29.0
+streamlit==1.68.0
 mlflow==3.18.0
 dvc==3.67.1
