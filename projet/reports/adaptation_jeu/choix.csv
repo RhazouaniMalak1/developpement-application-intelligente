@@ -1,0 +1,2 @@
+retenu,seuil,tn,fp,fn,tp,regle
+foret,0.5,792,95,611,702,gain_f1_macro_validation_0.02

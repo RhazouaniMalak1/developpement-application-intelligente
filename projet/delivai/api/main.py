@@ -1,9 +1,8 @@
-import json
-import logging
-import time
-from collections import Counter
+"""API de prédiction des retards de livraison et assistant RAG.
+
+Lancement : uvicorn delivai.api.main:app --reload
+"""
 from contextlib import asynccontextmanager
-from pathlib import Path
 from typing import Annotated
 
 import httpx
@@ -12,68 +11,36 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from delivai import __version__
 from delivai.api.schemas import (
+    DocumentsOut,
+    EstimationOut,
+    HealthOut,
     PredictionOut,
+    PredictionsOut,
     QuestionIn,
     QuestionOut,
     ReindexOut,
     SessionOut,
     ShipmentReading,
+    StatutReelIn,
 )
-from delivai.api.security import Role, require_admin
+from delivai.api.security import Role, require_admin, role_pour_journal
 from delivai.config import get_settings
+from delivai.journal import (
+    enregistrer_acces,
+    enregistrer_prediction,
+    enregistrer_statut_reel,
+    lire_predictions,
+)
 from delivai.predict import Predictor
-from delivai.rag.answer import llm_ollama, repondre
-from delivai.rag.index import charger_index, construire_index, embed_ollama
+from delivai.rag.answer import TourConversation, llm_ollama, repondre
+from delivai.rag.index import charger_index, construire_index, embed_ollama, lister_documents
 
-logger = logging.getLogger("delivai.api")
-logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
-
-
-class StatsTracker:
-    """Compteurs en mémoire pour /stats."""
-
-    def __init__(self) -> None:
-        self.reset()
-
-    def reset(self) -> None:
-        self.requests = 0
-        self.errors = 0
-        self.total_ms = 0.0
-        self.by_status: Counter[str] = Counter()
-
-    def record(self, status_code: int, ms: float) -> None:
-        self.requests += 1
-        if status_code >= 400:
-            self.errors += 1
-        self.total_ms += ms
-        self.by_status[str(status_code)] += 1
-
-    def snapshot(self) -> dict:
-        mean_ms = round(self.total_ms / self.requests, 2) if self.requests else 0.0
-        return {
-            "requests": self.requests,
-            "errors": self.errors,
-            "mean_latency_ms": mean_ms,
-            "by_status": dict(self.by_status),
-        }
-
-
-stats = StatsTracker()
 state: dict[str, object] = {"predictor": None, "index": None}
-
-
-def log_prediction(logs_dir: Path, reading: dict, result: dict) -> None:
-    """Ajoute une prédiction dans logs/predictions.jsonl (sans données perso)."""
-    logs_dir.mkdir(parents=True, exist_ok=True)
-    record = {**reading, **result}
-    with (logs_dir / "predictions.jsonl").open("a", encoding="utf-8") as f:
-        f.write(json.dumps(record, ensure_ascii=False) + "\n")
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     settings = get_settings()
-    stats.reset()
     state["predictor"] = Predictor.load(settings.models_dir)
     state["index"] = charger_index(settings.index_dir)
     yield
@@ -86,50 +53,41 @@ def create_app() -> FastAPI:
     app = FastAPI(
         title="DelivAI API",
         version=__version__,
-        description="API de prédiction de retard de livraison et assistant RAG",
+        description="Estime si une commande Olist arrivera après la date promise, et répond aux questions sur les procédures.",
         lifespan=lifespan,
     )
 
     app.add_middleware(
         CORSMiddleware,
         allow_origins=settings.cors_origins_list,
-        allow_methods=["*"],
-        allow_headers=["*"],
+        allow_methods=["GET", "POST"],
+        allow_headers=["Content-Type", "X-API-Key"],
     )
 
     @app.middleware("http")
-    async def log_requests(request: Request, call_next):
-        start = time.perf_counter()
+    async def journaliser_acces(request: Request, call_next):
         response = await call_next(request)
-        ms = (time.perf_counter() - start) * 1000
-        stats.record(response.status_code, ms)
-        logger.info(
-            "%s %s %d %.1f ms",
+        role = role_pour_journal(request.headers.get("x-api-key"))
+        if request.url.path == "/health" and role == "absent":
+            role = "public"
+        enregistrer_acces(
+            get_settings().journal_dir,
             request.method,
             request.url.path,
+            role,
             response.status_code,
-            ms,
         )
         return response
 
-    @app.get("/health")
-    def health() -> dict:
-        return {
-            "status": "ok",
-            "model_loaded": state.get("predictor") is not None,
-            "index_loaded": state.get("index") is not None,
-        }
-
-    @app.get("/stats")
-    def get_stats() -> dict:
-        return stats.snapshot()
+    @app.get("/health", response_model=HealthOut)
+    def health() -> HealthOut:
+        return HealthOut(
+            status="ok",
+            model_loaded=state.get("predictor") is not None,
+            index_loaded=state.get("index") is not None,
+        )
 
     router_v1 = APIRouter(prefix="/v1")
-
-    @router_v1.get("/session", response_model=SessionOut)
-    def session(role: Role) -> SessionOut:
-        """Renvoie le rôle de la clé API (permet à l'UI d'adapter ses menus)."""
-        return SessionOut(role=role, version=__version__)
 
     @router_v1.post("/predict", response_model=PredictionOut)
     def predict(reading: ShipmentReading, role: Role) -> PredictionOut:
@@ -139,10 +97,34 @@ def create_app() -> FastAPI:
                 status_code=503,
                 detail="Modèle non chargé. Lancez python -m delivai.train.",
             )
-        payload = reading.model_dump()
-        result = predictor.predict(payload)
-        log_prediction(get_settings().logs_dir, payload, result)
+        commande = reading.model_dump()
+        result = predictor.predict(commande)
+        enregistrer_prediction(get_settings().journal_dir, role, commande, result)
         return PredictionOut(**result)
+
+    @router_v1.get("/predictions", response_model=PredictionsOut)
+    def predictions(_role: Role, alerte: bool | None = None) -> PredictionsOut:
+        lignes = lire_predictions(get_settings().journal_dir, alerte)
+        return PredictionsOut(estimations=lignes)
+
+    @router_v1.post("/predictions/{prediction_id}/statut", response_model=EstimationOut)
+    def statut_reel(prediction_id: str, body: StatutReelIn, role: Role) -> EstimationOut:
+        dossier = get_settings().journal_dir
+        lignes = lire_predictions(dossier)
+        connue = next((ligne for ligne in lignes if ligne["id"] == prediction_id), None)
+        if connue is None:
+            raise HTTPException(status_code=404, detail="Estimation introuvable.")
+        enregistrer_statut_reel(dossier, prediction_id, body.retard, role)
+        connue["statut_reel"] = body.retard
+        return EstimationOut(**connue)
+
+    @router_v1.get("/session", response_model=SessionOut)
+    def session(role: Role) -> SessionOut:
+        return SessionOut(role=role)
+
+    @router_v1.get("/documents", response_model=DocumentsOut)
+    def documents(role: Role) -> DocumentsOut:
+        return DocumentsOut(documents=lister_documents(get_settings().corpus_dir, role))
 
     @router_v1.post("/question", response_model=QuestionOut)
     def question(body: QuestionIn, role: Role) -> QuestionOut:
@@ -150,7 +132,7 @@ def create_app() -> FastAPI:
         if idx is None:
             raise HTTPException(
                 status_code=503,
-                detail="Index RAG absent. Lancez python -m delivai.rag.index.",
+                detail="L'assistant n'est pas prêt. Demandez à un responsable de préparer les documents.",
             )
         try:
             res = repondre(
@@ -159,13 +141,21 @@ def create_app() -> FastAPI:
                 embed_fn=embed_ollama,
                 llm_fn=llm_ollama,
                 role=role,
+                historique=[
+                    TourConversation(question=tour.question, reponse=tour.reponse)
+                    for tour in body.historique
+                ],
             )
         except httpx.HTTPError as exc:
             raise HTTPException(
                 status_code=503,
-                detail=f"Serveur Ollama indisponible : {exc}",
+                detail="L'assistant n'a pas pu chercher dans les documents. Réessayez dans un instant.",
             ) from exc
-        return QuestionOut(reponse=res.reponse, sources=res.sources)
+        return QuestionOut(
+            reponse=res.reponse,
+            sources=res.sources,
+            citations=[citation.model_dump() for citation in res.citations],
+        )
 
     @router_v1.post("/reindex", response_model=ReindexOut)
     def reindex(admin: Annotated[str, Depends(require_admin)]) -> ReindexOut:
@@ -179,7 +169,7 @@ def create_app() -> FastAPI:
         except httpx.HTTPError as exc:
             raise HTTPException(
                 status_code=503,
-                detail=f"Serveur Ollama indisponible : {exc}",
+                detail="La mise à jour des documents a échoué. Réessayez dans un instant.",
             ) from exc
         state["index"] = charger_index(cur.index_dir)
         return ReindexOut(nb_morceaux=nb, phrases_retirees=retirees)

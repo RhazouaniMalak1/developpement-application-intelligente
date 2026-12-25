@@ -1,0 +1,8 @@
+# Suit les fichiers déjà servis. Aucune étape ne réentraîne le modèle.
+stages:
+  fichiers_servis:
+    cmd: python -c "from pathlib import Path; assert Path('data/livraisons.csv').is_file(); assert Path('models/model.joblib').is_file(); assert Path('models/model_info.json').is_file()"
+    deps:
+      - data/livraisons.csv
+      - models/model.joblib
+      - models/model_info.json

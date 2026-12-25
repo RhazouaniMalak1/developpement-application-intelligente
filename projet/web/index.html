@@ -1,0 +1,302 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DelivAI — retards de livraison</title>
+<style>
+  body { font-family: system-ui, sans-serif; max-width: 640px; margin: 40px auto; padding: 0 16px; line-height: 1.45; }
+  label { display: block; margin-top: 12px; }
+  input, select, textarea { width: 100%; padding: 6px; box-sizing: border-box; margin-top: 4px; }
+  button { margin-top: 16px; padding: 8px 16px; cursor: pointer; }
+  .result { margin-top: 20px; padding: 12px; border-radius: 6px; white-space: pre-wrap; }
+  .chat { margin-top: 16px; }
+  .bubble { margin-top: 12px; padding: 12px; border-radius: 6px; }
+  .user { background: #f4f4f5; }
+  .assistant { background: #e6f4ea; }
+  .sources { margin-top: 8px; }
+  .sources summary { cursor: pointer; }
+  .passage { color: #444; margin: 8px 0 0; }
+  .ok { background: #e6f4ea; }
+  .alert { background: #fde7e7; }
+  .err { background: #fff4e5; }
+  .note { color: #444; }
+  hr { margin: 32px 0; border: 0; border-top: 1px solid #ddd; }
+</style>
+</head>
+<body>
+<h1>DelivAI — retards de livraison</h1>
+<p>Estimez si une commande risque d'arriver après le jour promis. Le score sert à décider s'il faut vérifier la commande. Ce n'est pas une chance exacte de retard. Le seuil d'alerte est 60 %.</p>
+
+<label>Adresse de l'API <input id="url" value="http://localhost:8000"></label>
+<label>Clé API <input id="key" type="password" autocomplete="off"></label>
+<p class="note">Demandez la clé à un responsable. Le service doit déjà être démarré.</p>
+
+<h2>1. Décrire la commande</h2>
+<p class="note">Indiquez seulement ce qui est connu au moment de l'achat.</p>
+<label>Délai promis au client (jours) <input id="delai_promis_jours" type="number" min="1" max="365" value="24"></label>
+<label>État du client <select id="etat_client"></select></label>
+<label>État du vendeur <select id="etat_vendeur"></select></label>
+<label>Catégorie du produit <select id="categorie"></select></label>
+<label>Nombre d'articles <input id="nb_articles" type="number" min="1" max="100" value="1"></label>
+<label>Prix total (réais) <input id="prix_total" type="number" min="0" step="0.01" value="29.99"></label>
+<label>Frais de port (réais) <input id="frais_port" type="number" min="0" step="0.01" value="8.72"></label>
+<label>Poids total (grammes) <input id="poids_g" type="number" min="0" step="1" value="500"></label>
+<label>Moyen de paiement <select id="type_paiement"></select></label>
+<label>Jour de la commande <select id="jour_semaine"></select></label>
+
+<button id="go" type="button">Estimer le retard</button>
+<div id="result" class="result" role="status" aria-live="polite"></div>
+
+<hr>
+<h2>2. Poser une question</h2>
+<p class="note">Posez une question comme à un collègue. L'assistant répond simplement, à partir des documents de l'équipe. Les montants des pénalités restent réservés au responsable.</p>
+<label>Votre question <textarea id="question" maxlength="500" rows="3" placeholder="Ex : Que dois-je faire si une commande est à vérifier ?"></textarea></label>
+<button id="ask" type="button">Obtenir une réponse</button>
+<div id="conversation" class="chat" aria-live="polite"></div>
+<div id="answer" class="result" role="status" aria-live="polite"></div>
+
+<script>
+const ETATS = [
+  ["AC", "Acre"], ["AL", "Alagoas"], ["AM", "Amazonas"], ["AP", "Amapá"], ["BA", "Bahia"],
+  ["CE", "Ceará"], ["DF", "District fédéral (Brasília)"], ["ES", "Espírito Santo"], ["GO", "Goiás"],
+  ["MA", "Maranhão"], ["MG", "Minas Gerais"], ["MS", "Mato Grosso do Sul"], ["MT", "Mato Grosso"],
+  ["PA", "Pará"], ["PB", "Paraíba"], ["PE", "Pernambouc"], ["PI", "Piauí"], ["PR", "Paraná"],
+  ["RJ", "Rio de Janeiro"], ["RN", "Rio Grande do Norte"], ["RO", "Rondônia"], ["RR", "Roraima"],
+  ["RS", "Rio Grande do Sul"], ["SC", "Santa Catarina"], ["SE", "Sergipe"], ["SP", "São Paulo"],
+  ["TO", "Tocantins"],
+];
+const JOURS = ["lundi","mardi","mercredi","jeudi","vendredi","samedi","dimanche"];
+const PAIEMENTS = [
+  ["boleto", "Boleto"],
+  ["credit_card", "Carte de crédit"],
+  ["debit_card", "Carte de débit"],
+  ["voucher", "Bon d'achat"],
+];
+const CATEGORIES = [
+  ["agro_industry_and_commerce", "Agro-industrie et commerce"],
+  ["air_conditioning", "Climatisation"],
+  ["art", "Art"],
+  ["arts_and_craftmanship", "Artisanat"],
+  ["audio", "Audio"],
+  ["auto", "Auto"],
+  ["baby", "Bébé"],
+  ["bed_bath_table", "Lit, bain et table"],
+  ["books_general_interest", "Livres grand public"],
+  ["books_imported", "Livres importés"],
+  ["books_technical", "Livres techniques"],
+  ["cds_dvds_musicals", "CD et DVD musicaux"],
+  ["christmas_supplies", "Articles de Noël"],
+  ["cine_photo", "Cinéma et photo"],
+  ["computers", "Ordinateurs"],
+  ["computers_accessories", "Accessoires informatiques"],
+  ["consoles_games", "Consoles et jeux"],
+  ["construction_tools_construction", "Outils de construction"],
+  ["construction_tools_lights", "Éclairage de chantier"],
+  ["construction_tools_safety", "Sécurité de chantier"],
+  ["cool_stuff", "Objets divers"],
+  ["costruction_tools_garden", "Outils de jardin"],
+  ["costruction_tools_tools", "Outillage"],
+  ["diapers_and_hygiene", "Couches et hygiène"],
+  ["drinks", "Boissons"],
+  ["dvds_blu_ray", "DVD et Blu-ray"],
+  ["electronics", "Électronique"],
+  ["fashio_female_clothing", "Vêtements femme"],
+  ["fashion_bags_accessories", "Sacs et accessoires"],
+  ["fashion_childrens_clothes", "Vêtements enfant"],
+  ["fashion_male_clothing", "Vêtements homme"],
+  ["fashion_shoes", "Chaussures"],
+  ["fashion_sport", "Mode sport"],
+  ["fashion_underwear_beach", "Sous-vêtements et plage"],
+  ["fixed_telephony", "Téléphonie fixe"],
+  ["flowers", "Fleurs"],
+  ["food", "Alimentation"],
+  ["food_drink", "Alimentation et boissons"],
+  ["furniture_bedroom", "Meubles de chambre"],
+  ["furniture_decor", "Décoration"],
+  ["furniture_living_room", "Meubles de salon"],
+  ["furniture_mattress_and_upholstery", "Matelas et tissus"],
+  ["garden_tools", "Jardin"],
+  ["health_beauty", "Santé et beauté"],
+  ["home_appliances", "Électroménager"],
+  ["home_appliances_2", "Électroménager 2"],
+  ["home_comfort_2", "Confort de la maison"],
+  ["home_confort", "Confort"],
+  ["home_construction", "Construction"],
+  ["housewares", "Articles ménagers"],
+  ["inconnue", "Catégorie inconnue"],
+  ["industry_commerce_and_business", "Industrie et commerce"],
+  ["kitchen_dining_laundry_garden_furniture", "Cuisine, buanderie et jardin"],
+  ["la_cuisine", "Cuisine"],
+  ["luggage_accessories", "Bagages"],
+  ["market_place", "Place de marché"],
+  ["music", "Musique"],
+  ["musical_instruments", "Instruments de musique"],
+  ["office_furniture", "Mobilier de bureau"],
+  ["party_supplies", "Fêtes"],
+  ["pc_gamer", "PC gamer"],
+  ["perfumery", "Parfumerie"],
+  ["pet_shop", "Animalerie"],
+  ["portateis_cozinha_e_preparadores_de_alimentos", "Petit électroménager de cuisine"],
+  ["security_and_services", "Sécurité et services"],
+  ["signaling_and_security", "Signalisation et sécurité"],
+  ["small_appliances", "Petit électroménager"],
+  ["small_appliances_home_oven_and_coffee", "Four et café"],
+  ["sports_leisure", "Sport et loisirs"],
+  ["stationery", "Papeterie"],
+  ["tablets_printing_image", "Tablettes et impression"],
+  ["telephony", "Téléphonie"],
+  ["toys", "Jouets"],
+  ["watches_gifts", "Montres et cadeaux"],
+];
+
+function fill(id, values, selected) {
+  const select = document.getElementById(id);
+  values.forEach(item => {
+    const code = Array.isArray(item) ? item[0] : item;
+    const label = Array.isArray(item) ? item[1] : item;
+    const option = document.createElement("option");
+    option.value = code;
+    option.textContent = label;
+    if (code === selected) option.selected = true;
+    select.appendChild(option);
+  });
+}
+fill("etat_client", ETATS, "SP");
+fill("etat_vendeur", ETATS, "SP");
+fill("categorie", CATEGORIES, "housewares");
+fill("type_paiement", PAIEMENTS, "credit_card");
+fill("jour_semaine", JOURS, "lundi");
+
+const show = (id, cls, text) => {
+  const result = document.getElementById(id);
+  result.className = text ? "result " + cls : "result";
+  result.textContent = text;
+};
+
+function connexion() {
+  const url = document.getElementById("url").value.trim().replace(/\/+$/, "");
+  const key = document.getElementById("key").value.trim();
+  return { url, key };
+}
+
+document.getElementById("go").addEventListener("click", async () => {
+  const button = document.getElementById("go");
+  try {
+    const { url, key } = connexion();
+    if (!url || !key) {
+      show("result", "err", "Indiquez l'adresse de l'API et la clé.");
+      return;
+    }
+    const etatClient = document.getElementById("etat_client").value;
+    const etatVendeur = document.getElementById("etat_vendeur").value;
+    const commande = {
+      delai_promis_jours: Number(document.getElementById("delai_promis_jours").value),
+      etat_client: etatClient,
+      etat_vendeur: etatVendeur,
+      meme_etat: etatClient === etatVendeur ? 1 : 0,
+      categorie: document.getElementById("categorie").value,
+      nb_articles: Number(document.getElementById("nb_articles").value),
+      prix_total: Number(document.getElementById("prix_total").value),
+      frais_port: Number(document.getElementById("frais_port").value),
+      poids_g: Number(document.getElementById("poids_g").value),
+      type_paiement: document.getElementById("type_paiement").value,
+      jour_semaine: document.getElementById("jour_semaine").value,
+    };
+    button.disabled = true;
+    show("result", "err", "Estimation en cours...");
+    const response = await fetch(`${url}/v1/predict`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "X-API-Key": key },
+      body: JSON.stringify(commande),
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      if (response.status === 401) show("result", "err", "Clé API absente ou incorrecte.");
+      else if (response.status === 503) show("result", "err", "Le modèle n'est pas chargé. Entraînez-le, puis redémarrez l'API.");
+      else show("result", "err", "La commande n'a pas pu être estimée. Vérifiez les valeurs saisies.");
+      return;
+    }
+    const pourcentage = Math.round(data.late_probability * 1000) / 10;
+    const seuil = Math.round(data.threshold * 100);
+    const texte = data.is_late
+      ? `Alerte : la commande est à vérifier. Suivez la procédure « Que faire si la commande est à vérifier ».\nScore : ${pourcentage} %\nSeuil d'alerte : ${seuil} %\nCe score n'est pas une chance exacte de retard.`
+      : `Pas d'alerte : le score reste sous le seuil.\nScore : ${pourcentage} %\nSeuil d'alerte : ${seuil} %\nLa commande n'est pas signalée.\nCe score n'est pas une chance exacte de retard.`;
+    show("result", data.is_late ? "alert" : "ok", texte);
+  } catch (error) {
+    show("result", "err", "Impossible de joindre l'API. Démarrez-la, puis vérifiez l'adresse.");
+  } finally {
+    button.disabled = false;
+  }
+});
+
+const historique = [];
+
+function afficherEchange(question, reponse, citations) {
+  const bloc = document.createElement("article");
+  const questionEl = document.createElement("div");
+  questionEl.className = "bubble user";
+  questionEl.textContent = question;
+  const reponseEl = document.createElement("div");
+  reponseEl.className = "bubble assistant";
+  reponseEl.textContent = reponse;
+  bloc.append(questionEl, reponseEl);
+  if (citations && citations.length) {
+    const details = document.createElement("details");
+    details.className = "sources";
+    const titre = document.createElement("summary");
+    titre.textContent = "Documents utilisés";
+    details.append(titre);
+    citations.forEach(citation => {
+      const ligne = document.createElement("p");
+      ligne.className = "passage";
+      const fort = document.createElement("strong");
+      fort.textContent = `${citation.titre} — ${citation.section}`;
+      ligne.append(fort, document.createTextNode(" " + citation.passage));
+      details.append(ligne);
+    });
+    bloc.append(details);
+  }
+  document.getElementById("conversation").append(bloc);
+}
+
+document.getElementById("ask").addEventListener("click", async () => {
+  const button = document.getElementById("ask");
+  try {
+    const { url, key } = connexion();
+    const question = document.getElementById("question").value.trim();
+    if (!url || !key) {
+      show("answer", "err", "Indiquez l'adresse du service et la clé.");
+      return;
+    }
+    if (!question) {
+      show("answer", "err", "Écrivez une question.");
+      return;
+    }
+    button.disabled = true;
+    show("answer", "err", "Recherche dans les documents...");
+    const response = await fetch(`${url}/v1/question`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "X-API-Key": key },
+      body: JSON.stringify({ question, historique: historique.slice(-3) }),
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      if (response.status === 401) show("answer", "err", "La clé est absente ou incorrecte. Demandez-la à un responsable.");
+      else if (response.status === 503) show("answer", "err", "L'assistant n'est pas prêt. Réessayez dans un instant.");
+      else show("answer", "err", "La question n'a pas pu être traitée.");
+      return;
+    }
+    afficherEchange(question, data.reponse, data.citations || []);
+    historique.push({ question, reponse: data.reponse });
+    document.getElementById("question").value = "";
+    show("answer", "ok", "");
+  } catch (error) {
+    show("answer", "err", "L'assistant n'a pas répondu à temps. Réessayez dans un instant.");
+  } finally {
+    button.disabled = false;
+  }
+});
+</script>
+</body>
+</html>

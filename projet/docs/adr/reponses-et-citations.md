@@ -1,6 +1,8 @@
 # ADR 008 — RAG : réponses, citations et sécurité
 
 ## Décisions
-1. **Paramètres de recherche (`k = 3`, `SCORE_MIN = 0.35`)** : le seuil `0.35` écarte les questions sans rapport sans perdre les bonnes questions du corpus. Sous `0.35`, le LLM n'est pas appelé (`PAS_TROUVE`).
-2. **Format de sortie imposé (`Reponse(reponse, sources)`)** : `sources` est obligatoire (sans valeur par défaut `=[]`) pour forcer le modèle à citer, puis chaque source est vérifiée côté Python contre les morceaux réellement fournis.
-3. **Défense en profondeur** : suppression des tentatives d'injection à l'indexation (`retirer_injections`), filtrage par rôle avant la recherche (`<!-- acces: admin -->` invisible aux opérateurs), balises `<document>`, clés API (`401`/`403`) et limite de 500 caractères (`422`).
+1. **Découpage par section** : chaque titre `##` devient un passage, avec le titre du document et le nom de la section. Un passage trop long est recoupé sans couper un mot. `k` reste à 3.
+2. **Recherche hybride** : le classement combine 70 % de proximité vectorielle et 30 % de mots communs. Le rôle est filtré avant ce classement. Sous le seuil vectoriel, le modèle n'est pas appelé.
+3. **Réponse d'assistant** : le prompt demande une démarche expliquée, sans inventer de procédure et sans transformer une variable de prédiction en cause de retard. Si la rédaction est trop courte, invente un chiffre ou inverse une consigne, la réponse reprend le passage documenté. Les citations affichent le titre, la section et le passage réellement récupéré.
+4. **Conversation** : l'API accepte les trois derniers échanges. Une question de suivi trop vague, sans historique, demande une précision.
+5. **Défense en profondeur** : suppression des tentatives d'injection à l'indexation, documents traités comme des données, filtre administrateur côté serveur, clés API et limite de 500 caractères.

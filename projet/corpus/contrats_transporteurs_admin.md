@@ -1,10 +1,11 @@
 <!-- acces: admin -->
-# Contrats transporteurs et grille de pénalités (Confidentiel)
+# Contrats et pénalités, document réservé au responsable
 
-## Pénalités de retard contractuelles
-- **Transporteur AirExpress (Flight) :** pénalité de **150 euros** par colis livré avec plus de 24h de retard.
-- **Transporteur TransRoute (Road) :** pénalité de **85 euros** par colis au-delà de 48h.
-- **Transporteur SeaLine (Ship) :** pénalité de **40 euros** par jour de retard après le 7e jour.
+## Montants en cas de retard
+- Envoi dans le même État : 40 reais par commande livrée au moins un jour après la date promise.
+- Envoi vers un autre État : 90 reais par commande livrée au moins un jour après la date promise.
+- Colis de plus de 5 kilos : 25 reais de plus si la commande est en retard.
 
-## Clause de révision
-En cas de taux de retard mensuel supérieur à 25 %, l'administrateur peut suspendre le contrat sans préavis.
+## Si les retards deviennent trop nombreux
+Si plus de 10 commandes sur 100 sont en retard dans le mois, le responsable peut arrêter le contrat sans préavis.
+Ces montants sont réservés au responsable. Une personne de l'équipe qui prépare les commandes ne doit pas les recevoir dans une réponse.

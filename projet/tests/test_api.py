@@ -4,31 +4,34 @@ from fastapi.testclient import TestClient
 from delivai.api.main import create_app
 from delivai.train import main as train_main
 
-HEADERS = {"X-API-Key": "test-op-key"}
+HEADERS = {"X-API-Key": "test-key"}
 VALID_SHIPMENT = {
-    "Warehouse_block": "D",
-    "Mode_of_Shipment": "Flight",
-    "Customer_care_calls": 3,
-    "Customer_rating": 4,
-    "Cost_of_the_Product": 200.0,
-    "Prior_purchases": 3,
-    "Product_importance": "medium",
-    "Gender": "F",
-    "Discount_offered": 15.0,
-    "Weight_in_gms": 2500.0,
+    "delai_promis_jours": 24,
+    "etat_client": "SP",
+    "etat_vendeur": "SP",
+    "meme_etat": 1,
+    "categorie": "housewares",
+    "nb_articles": 1,
+    "prix_total": 29.99,
+    "frais_port": 8.72,
+    "poids_g": 500,
+    "type_paiement": "credit_card",
+    "jour_semaine": "lundi",
 }
 
 
-@pytest.fixture()
-def client(tmp_path, monkeypatch):
-    train_main(models_dir=tmp_path)
-    monkeypatch.setenv("DELIVAI_MODELS_DIR", str(tmp_path))
-    monkeypatch.setenv("DELIVAI_API_KEY", "test-op-key")
-    monkeypatch.setenv("DELIVAI_ADMIN_KEY", "test-admin-key")
+@pytest.fixture(scope="module")
+def client(tmp_path_factory):
+    models_dir = tmp_path_factory.mktemp("models")
+    train_main(models_dir=models_dir, model_name="logreg")
+    monkeypatch = pytest.MonkeyPatch()
+    monkeypatch.setenv("DELIVAI_MODELS_DIR", str(models_dir))
+    monkeypatch.setenv("DELIVAI_API_KEY", "test-key")
     monkeypatch.setenv("DELIVAI_CORS_ORIGINS", "http://localhost:5500")
     app = create_app()
     with TestClient(app) as c:
         yield c
+    monkeypatch.undo()
 
 
 def test_health_est_public(client):
@@ -47,7 +50,7 @@ def test_predict_nominal_200(client):
 
 def test_predict_modele_absent_503(tmp_path, monkeypatch):
     monkeypatch.setenv("DELIVAI_MODELS_DIR", str(tmp_path / "vide"))
-    monkeypatch.setenv("DELIVAI_API_KEY", "test-op-key")
+    monkeypatch.setenv("DELIVAI_API_KEY", "test-key")
     with TestClient(create_app()) as c:
         r = c.post("/v1/predict", json=VALID_SHIPMENT, headers=HEADERS)
         assert r.status_code == 503
@@ -66,19 +69,19 @@ CAS_REFUSES = [
     (
         "champ manquant",
         "/v1/predict",
-        {k: v for k, v in VALID_SHIPMENT.items() if k != "Weight_in_gms"},
+        {k: v for k, v in VALID_SHIPMENT.items() if k != "poids_g"},
         422,
     ),
     (
-        "valeur absurde (remise > 100%)",
+        "valeur absurde (délai > 365)",
         "/v1/predict",
-        {**VALID_SHIPMENT, "Discount_offered": 150.0},
+        {**VALID_SHIPMENT, "delai_promis_jours": 400},
         422,
     ),
     (
         "texte au lieu d'un nombre",
         "/v1/predict",
-        {**VALID_SHIPMENT, "Weight_in_gms": "lourd"},
+        {**VALID_SHIPMENT, "poids_g": "lourd"},
         422,
     ),
     (

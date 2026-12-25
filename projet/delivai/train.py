@@ -26,11 +26,12 @@ from delivai.config import (
     MAIN_METRIC,
     MODELS_DIR,
     SEED,
+    SEUILS,
     TARGET,
     TASK,
     THRESHOLD,
 )
-from delivai.data import load_data, split
+from delivai.data import couper_validation, load_data, split
 from delivai.models import candidates
 from delivai.tracking import log_run
 
@@ -104,6 +105,22 @@ def evaluate(
     }
 
 
+def choisir_seuil(pipe: Pipeline, X_val: pd.DataFrame, y_val: pd.Series) -> float:
+    """Choisit le seuil sur la validation : F1, puis rappel, puis seuil le plus haut."""
+    probas = pipe.predict_proba(X_val)[:, 1]
+    meilleur = None
+    for seuil in SEUILS:
+        pred = (probas >= seuil).astype(int)
+        cle = (
+            float(f1_score(y_val, pred, zero_division=0)),
+            float(recall_score(y_val, pred, zero_division=0)),
+            seuil,
+        )
+        if meilleur is None or cle > meilleur:
+            meilleur = cle
+    return float(meilleur[2])
+
+
 def main(
     models_dir: Path = MODELS_DIR,
     model_name: str = "all",
@@ -111,15 +128,17 @@ def main(
     max_depth: int = 10,
     track: bool = False,
 ) -> pd.DataFrame:
-    """Entraîne, compare les modèles sur le test et sauvegarde le meilleur."""
+    """Entraîne, compare les modèles sur la validation et sauvegarde le meilleur."""
     df = load_data()
     X_train, X_test, y_train, y_test = split(df)
+    X_train, X_val, y_train, y_val = couper_validation(X_train, y_train)
 
     all_cands = candidates()
     if model_name == "random_forest":
         all_cands["random_forest"] = RandomForestClassifier(
             n_estimators=200,
             max_depth=max_depth,
+            class_weight="balanced",
             random_state=SEED,
         )
 
@@ -138,11 +157,15 @@ def main(
             ]
         )
         pipe.fit(X_train, y_train)
-        results[name] = evaluate(pipe, X_test, y_test, threshold=threshold)
+        seuil_modele = threshold
+        if TASK == "classification" and hasattr(pipe, "predict_proba"):
+            seuil_modele = choisir_seuil(pipe, X_val, y_val)
+        results[name] = evaluate(pipe, X_val, y_val, threshold=seuil_modele)
+        results[name]["threshold"] = seuil_modele
         trained_pipelines[name] = pipe
 
     table = pd.DataFrame(results).T
-    print("\n=== Comparaison des modèles sur le jeu de test ===")
+    print("\n=== Comparaison des modèles sur la validation ===")
     print(table.to_string())
 
     if HIGHER_IS_BETTER[MAIN_METRIC]:
@@ -151,10 +174,13 @@ def main(
         best_name = str(table[MAIN_METRIC].idxmin())
 
     best_model = trained_pipelines[best_name]
+    seuil_retenu = float(table.loc[best_name, "threshold"])
+    scores_test = evaluate(best_model, X_test, y_test, threshold=seuil_retenu)
     print(
-        f"\nMeilleur modèle ({MAIN_METRIC}) : {best_name} "
+        f"\nMeilleur modèle ({MAIN_METRIC}, validation) : {best_name} "
         f"({table.loc[best_name, MAIN_METRIC]})"
     )
+    print("Test, lu après le choix :", scores_test)
 
     models_dir.mkdir(parents=True, exist_ok=True)
     joblib.dump(best_model, models_dir / "model.joblib")
@@ -164,9 +190,11 @@ def main(
         "task": TASK,
         "target": TARGET,
         "main_metric": MAIN_METRIC,
-        "threshold": threshold,
+        "threshold": seuil_retenu,
         "features": X_train.columns.tolist(),
         "metrics": results[best_name],
+        "metrics_test": scores_test,
+        "selection": "validation_chronologique",
         "sklearn_version": sklearn.__version__,
     }
     (models_dir / "model_info.json").write_text(
@@ -177,7 +205,7 @@ def main(
     if track:
         params = {
             "model": best_name,
-            "threshold": threshold,
+            "threshold": seuil_retenu,
             "max_depth": max_depth if best_name == "random_forest" else "default",
             "n_train": len(X_train),
         }

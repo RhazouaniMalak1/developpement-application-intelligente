@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "delivai"
 dynamic = ["version"]
-description = "Prédiction de retard de livraison et assistant RAG sécurisé"
+description = "Prédiction de retard de livraison et assistant RAG"
 requires-python = ">=3.11"
 dependencies = [
     "pandas>=2.2",
