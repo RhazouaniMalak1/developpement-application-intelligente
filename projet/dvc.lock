@@ -1,9 +1,9 @@
 schema: '2.0'
 stages:
   fichiers_servis:
-    cmd: python -c "from pathlib import Path; assert 
-      Path('data/livraisons.csv').is_file(); assert 
-      Path('models/model.joblib').is_file(); assert 
+    cmd: python -c "from pathlib import Path; assert
+      Path('data/livraisons.csv').is_file(); assert
+      Path('models/model.joblib').is_file(); assert
       Path('models/model_info.json').is_file()"
     deps:
     - path: data/livraisons.csv
@@ -15,6 +15,75 @@ stages:
       md5: 6d330774c7a08346e22439e764b921a3
       size: 8202
     - path: models/model_info.json
+      hash: md5
+      md5: 5bcf726781c2071b39415b85fffffc7c
+      size: 751
+  prepare:
+    cmd: python -m delivai.prepare
+    deps:
+    - path: data/livraisons.csv
+      hash: md5
+      md5: 200a18154ae4d712f0cdad876afef1f1
+      size: 8289618
+    - path: delivai/config.py
+      hash: md5
+      md5: b4a0db3d77300f8328ad6ad1bf628078
+      size: 1584
+    - path: delivai/data.py
+      hash: md5
+      md5: 937c3fc8eba7376f1d4633b0781f1eab
+      size: 2405
+    - path: delivai/prepare.py
+      hash: md5
+      md5: 4b132df1a61af5d78a61b2cffca4751f
+      size: 737
+    - path: requirements.txt
+      hash: md5
+      md5: 377caf307b659877281496703d69d657
+      size: 228
+    outs:
+    - path: build/training.csv
+      hash: md5
+      md5: ed4292125319e31ce5a5f589f396eac9
+      size: 8193147
+  train:
+    cmd: python -m delivai.train --data-path build/training.csv --models-dir
+      build/models
+    deps:
+    - path: build/training.csv
+      hash: md5
+      md5: ed4292125319e31ce5a5f589f396eac9
+      size: 8193147
+    - path: delivai/config.py
+      hash: md5
+      md5: b4a0db3d77300f8328ad6ad1bf628078
+      size: 1584
+    - path: delivai/data.py
+      hash: md5
+      md5: 937c3fc8eba7376f1d4633b0781f1eab
+      size: 2405
+    - path: delivai/models.py
+      hash: md5
+      md5: 7132fdaea513e934a62f25141fc6e4fd
+      size: 1094
+    - path: delivai/tracking.py
+      hash: md5
+      md5: db3a2f62391b9218ee427c06b162e40d
+      size: 1681
+    - path: delivai/train.py
+      hash: md5
+      md5: 65f0ebee73c1cf956d87cde88d3dabed
+      size: 7964
+    - path: requirements.txt
+      hash: md5
+      md5: 377caf307b659877281496703d69d657
+      size: 228
+    outs:
+    - path: build/models/model.joblib
+      hash: md5
+      md5: b1e9abf861cffad23d561acf9ebb972c
+      size: 9258
+    - path: build/models/model_info.json
       hash: md5
       md5: 5bcf726781c2071b39415b85fffffc7c
       size: 751
