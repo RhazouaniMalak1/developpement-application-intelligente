@@ -32,7 +32,7 @@ Mise à jour : **25 décembre 2026**. Ce fichier décrit l’état du projet pub
 ### Environnement et Docker
 - Environnement Python : `projet_github\.venv`.
 - Fichiers Docker présents : `Dockerfile`, `compose.yaml`, `.dockerignore`, `requirements-docker.txt`.
-- DVC contrôle que les données et le modèle servis sont présents. Il ne relance pas l’entraînement.
+- DVC prépare les colonnes depuis le CSV versionné par Git et réentraîne un modèle dans `build/models/`, sans modifier le modèle servi.
 
 ## État au 23 décembre 2026
 

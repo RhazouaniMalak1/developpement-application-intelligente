@@ -34,6 +34,46 @@ Ports documentés : API 8000, page web 5500, Streamlit 8501. Si un port est déj
 
 `dvc.yaml` contrôle que les données et le modèle servis sont présents. Il ne lance pas d'entraînement.
 
+## Reproduire l’entraînement avec DVC
+
+Depuis `projet`, dans l’environnement activé, exécutez ces commandes PowerShell.
+
+```powershell
+$env:DVC_SITE_CACHE_DIR = "$PWD\.dvc\tmp\site"
+dvc repro
+dvc status
+Get-Content build/models/model_info.json
+```
+
+Git fournit la table Olist `data/livraisons.csv`. La reconstruction depuis les
+fichiers bruts avec `data/preparer_olist.py` reste facultative et hors pipeline.
+L’étape `prepare` vérifie les dates et la cible puis sélectionne les colonnes
+dans `build/training.csv`. L’étape `train` compare les modèles et écrit le modèle
+retenu et ses scores dans `build/models/`. Le modèle servi dans `models/` reste
+inchangé. Après une modification du pipeline, versionnez aussi `dvc.lock`.
+
+## Comparer les modèles dans MLflow
+
+Depuis `projet`, lancez le serveur local dans un terminal activé.
+
+```powershell
+mlflow server --backend-store-uri sqlite:///mlflow.db --host 127.0.0.1 --port 5000 --workers 1
+```
+
+Pour créer trois nouvelles exécutions, ouvrez un second terminal activé.
+
+```powershell
+$env:MLFLOW_TRACKING_URI = "sqlite:///mlflow.db"
+foreach ($model in 'logreg','hist_gradient_boosting','random_forest') {
+    python -m delivai.train --model $model --track --models-dir "build/experiments/$model"
+}
+```
+
+Dans [MLflow](http://127.0.0.1:5000), ouvrez l’expérience `delivai`, filtrez
+avec `attributes.status = 'FINISHED'` et comparez `params.model` et
+`metrics.f1` (validation). Les scores de test figurent dans le fichier
+`model_info.json` de chaque modèle. La base et les artefacts restent locaux.
+
 ## API (TP1) et clé (TP2)
 
 ```powershell

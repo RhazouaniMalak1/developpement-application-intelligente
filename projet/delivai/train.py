@@ -127,9 +127,10 @@ def main(
     threshold: float = THRESHOLD,
     max_depth: int = 10,
     track: bool = False,
+    data_path: Path = DATA_PATH,
 ) -> pd.DataFrame:
     """Entraîne, compare les modèles sur la validation et sauvegarde le meilleur."""
-    df = load_data()
+    df = load_data(data_path)
     X_train, X_test, y_train, y_test = split(df)
     X_train, X_val, y_train, y_val = couper_validation(X_train, y_train)
 
@@ -206,14 +207,14 @@ def main(
         params = {
             "model": best_name,
             "threshold": seuil_retenu,
-            "max_depth": max_depth if best_name == "random_forest" else "default",
+            "max_depth": getattr(best_model[-1], "max_depth", "default"),
             "n_train": len(X_train),
         }
         run_id = log_run(
             model=best_model,
             params=params,
             metrics=results[best_name],
-            data_path=DATA_PATH,
+            data_path=data_path,
             X_example=X_train.head(5),
         )
         print(f"Run MLflow : {run_id}")
@@ -231,10 +232,14 @@ if __name__ == "__main__":
     parser.add_argument("--threshold", type=float, default=THRESHOLD)
     parser.add_argument("--max-depth", type=int, default=10)
     parser.add_argument("--track", action="store_true")
+    parser.add_argument("--data-path", type=Path, default=DATA_PATH)
+    parser.add_argument("--models-dir", type=Path, default=MODELS_DIR)
     cli_args = parser.parse_args()
     main(
         model_name=cli_args.model,
         threshold=cli_args.threshold,
         max_depth=cli_args.max_depth,
         track=cli_args.track,
+        data_path=cli_args.data_path,
+        models_dir=cli_args.models_dir,
     )

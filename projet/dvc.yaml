@@ -1,8 +1,26 @@
-# Suit les fichiers déjà servis. Aucune étape ne réentraîne le modèle.
 stages:
-  fichiers_servis:
-    cmd: python -c "from pathlib import Path; assert Path('data/livraisons.csv').is_file(); assert Path('models/model.joblib').is_file(); assert Path('models/model_info.json').is_file()"
+  prepare:
+    cmd: python -m delivai.prepare
     deps:
       - data/livraisons.csv
-      - models/model.joblib
-      - models/model_info.json
+      - delivai/prepare.py
+      - delivai/config.py
+      - delivai/data.py
+      - requirements.txt
+    outs:
+      - build/training.csv
+  train:
+    cmd: python -m delivai.train --data-path build/training.csv --models-dir build/models
+    deps:
+      - build/training.csv
+      - delivai/config.py
+      - delivai/data.py
+      - delivai/models.py
+      - delivai/train.py
+      - delivai/tracking.py
+      - requirements.txt
+    outs:
+      - build/models/model.joblib
+    metrics:
+      - build/models/model_info.json:
+          cache: false
