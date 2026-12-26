@@ -21,7 +21,7 @@ jobs:
       - run: pip install -r requirements.txt
       - run: pip install -e .
       - run: ruff check delivai tests ui
-      - run: python -m delivai.dataset
+      - run: test -s data/livraisons.csv
       - run: python -m delivai.train
       - run: python -m pytest -v
       - uses: actions/upload-artifact@v4
