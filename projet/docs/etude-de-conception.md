@@ -1,5 +1,5 @@
 # Étude de conception — DelivAI (Prédiction de retard de livraison)
-**Version :** brouillon. Le projet suit les étapes TP0 à TP4, puis l'assistant RAG.
+**État au 27 décembre 2026.** Voir les [résultats expérimentaux](choix-modele.md).
 
 ## 1. Contexte et objectif
 Dans la chaîne logistique e-commerce, les retards de livraison génèrent des réclamations clients et des pénalités. **DelivAI** prédit, au moment de l'achat, si une commande Olist arrivera après la date promise. Il répond aussi aux questions des opérateurs à partir des procédures internes.
@@ -10,7 +10,7 @@ Dans la chaîne logistique e-commerce, les retards de livraison génèrent des r
 
 ## 3. Périmètre fonctionnel
 - **Inclus :** entraînement, API protégée par clé, page web, interface Streamlit, paquet Python, assistant RAG avec filtre par rôle.
-- **Plus tard :** suivi MLflow/DVC si le TP correspondant le demande.
+- **Exploitation.** DVC prépare et entraîne le modèle candidat. MLflow conserve les expériences. GitHub Actions vérifie et publie l’image Docker sur étiquette de version.
 - **Exclus :** connexion temps réel aux transporteurs, décision automatique sans contrôle humain.
 
 ## 4. Données
@@ -29,7 +29,7 @@ Dans la chaîne logistique e-commerce, les retards de livraison génèrent des r
 - **Critère :** un F1 de validation strictement supérieur à celui de la baseline.
 
 ## 6. Architecture
-Les CSV Olist sont transformés en `livraisons.csv`. L'entraînement choisit le modèle et le seuil, puis écrit `models/`. L'API charge ce modèle et l'index des documents. La page web et Streamlit appellent l'API avec la clé. Le paquet Python peut prédire sans l'API.
+L’architecture distingue l’entraînement et le service. DVC écrit les candidats dans `build/models/`. FastAPI et la commande Python chargent le modèle retenu dans `models/`. Les deux interfaces utilisent FastAPI. Seule la recherche documentaire sollicite Ollama.
 
 ## 7. Choix technologiques
 scikit-learn pour le modèle, FastAPI et Pydantic pour l'API, Streamlit et une page HTML pour les écrans, Ollama pour la recherche et la rédaction des réponses.
@@ -38,4 +38,4 @@ scikit-learn pour le modèle, FastAPI et Pydantic pour l'API, Streamlit et une p
 Les clés restent dans `.env`. Une alerte peut être une fausse alerte : environ une alerte sur seize était un vrai retard sur le test. Le taux de retard n'est pas le même selon l'État ni selon la période. Une alerte demande une vérification humaine. Les pénalités ne sont visibles qu'avec la clé administrateur.
 
 ## 9. Limites et hors périmètre
-Le retard est rare, donc la précision reste faible. Le F1 de test (0,111) est plus bas que celui de validation (0,255), parce que la période récente a moins de retards. Le score n'est pas une probabilité calibrée. Seules les commandes finalement livrées sont dans la table. L'assistant a besoin d'Ollama. S'il ne rédige pas, l'écran indique de réessayer. Il n'explique pas le calcul d'une commande précise. Le jeu de questions de l'assistant est dans `tests/questions_rag.json`.
+Sur le test, le taux de retard descend à 3,49 % et le F1 à 0,1108. Le changement de fréquence peut contribuer à l’écart de performance. Le score ne donne pas une probabilité calibrée. La table exclut les commandes qui ne sont jamais arrivées. L’assistant explique les procédures générales. Si la rédaction échoue, il peut reprendre des passages pertinents ou demander de réessayer. Le jeu de questions se trouve dans `tests/questions_rag.json`.

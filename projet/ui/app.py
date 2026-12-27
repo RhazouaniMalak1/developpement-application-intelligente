@@ -555,8 +555,12 @@ def page_administration() -> None:
 st.set_page_config(page_title="DelivAI", layout="wide", page_icon="📦")
 st.markdown(STYLE, unsafe_allow_html=True)
 
-if "echanges" not in st.session_state:
+def effacer_echanges() -> None:
     st.session_state.echanges = []
+
+
+if "echanges" not in st.session_state:
+    effacer_echanges()
 
 with st.sidebar:
     st.markdown("### DelivAI")
@@ -564,8 +568,11 @@ with st.sidebar:
     st.session_state.url_api = st.text_input(
         "Adresse de l'API",
         value=os.getenv("DELIVAI_API_URL", "http://127.0.0.1:8000"),
+        on_change=effacer_echanges,
     )
-    st.session_state.cle_api = st.text_input("Clé API", value="", type="password")
+    st.session_state.cle_api = st.text_input(
+        "Clé API", value="", type="password", on_change=effacer_echanges
+    )
     role = role_courant()
     if role == "admin":
         st.caption("Rôle : responsable")
