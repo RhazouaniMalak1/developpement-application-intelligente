@@ -1,54 +1,29 @@
-# Avancement du projet
+﻿# DelivAI — État du projet au 27 décembre 2026
 
-DelivAI prédit si une commande Olist arrivera après le jour promis, et répond aux questions de l’équipe à partir des procédures internes.
+[Installation](../README.md) · [Résultats détaillés](choix-modele.md)
 
-Mise à jour : **25 décembre 2026**. Ce fichier décrit l’état du projet publié dans `projet` sur GitHub. Les commandes de lancement restent dans `README.md`.
+## Livrables et vérifications
 
-## Ce qui est fait
+| Domaine | État vérifié | Pour reproduire |
+| --- | --- | --- |
+| Modèle | Régression logistique équilibrée, 11 variables, seuil 0,60 | `python -m delivai.cli --delai 24 --poids 500` |
+| API et interface | FastAPI et Streamlit fonctionnent dans Docker Desktop | `docker compose up -d --build` |
+| DVC | Préparation et entraînement des candidats dans `build/` | `dvc repro`, puis `dvc status` |
+| MLflow | 66 résultats locaux répartis entre cinq expériences, en plus des entraînements suivis | [Protocole d’import](choix-modele.md) |
+| Assistant | 9 tests directs réussis avec Ollama, dont la recherche sur 25 questions avec référence | [Tests en conditions réelles](../README.md#assistant-rag) |
+| Publication | Image v0.2.1 publiée, récupérée et vérifiée | [Exécution GitHub Actions](https://github.com/RhazouaniMalak1/developpement-application-intelligente/actions/runs/52101894678) |
+| Parcours utilisateur | Test Edge réussi dans un conteneur isolé après la publication | [Test de bout en bout](../README.md#test-de-bout-en-bout-dans-edge) |
 
-### Données et modèle
-- Jeu servi : Brazilian E-Commerce Public Dataset by Olist.
-- Table : `data/livraisons.csv`, 96 470 commandes livrées.
-- Cible : `retard` vaut 1 quand la livraison dépasse le jour promis. Environ 6,8 % des commandes.
-- Modèle servi : régression logistique équilibrée, seuil 0,6, scikit-learn 1.8.0.
-- Validation : F1 0,255, précision 0,170, rappel 0,509.
-- Test : F1 0,111, précision 0,063, rappel 0,485.
-- Le score n’est pas une chance exacte de retard. Le détail est dans `docs/choix-modele.md`.
+## Configuration de démonstration
 
-### Application
-- API FastAPI : santé, prédiction, historique, statut réel, session, documents, question, réindexation.
-- Clés : opérateur et responsable, lues dans `.env`.
-- Page web : estimer un retard et poser une question.
-- Streamlit : tableau de bord, prédiction, assistant RAG, historique, documents, administration.
-- Dans l’historique, le statut réel se renseigne après la livraison. Avant cela, il reste « Non disponible ».
-- Paquet Python `delivai`, avec une commande de prédiction sans passer par l’API.
+Les ports Compose par défaut sont 8000 pour FastAPI et 8501 pour Streamlit.
+La machine de démonstration utilise [8001](http://127.0.0.1:8001/health)
+et [8503](http://127.0.0.1:8503) pour éviter un conflit. Streamlit contacte
+l’API sur `http://api:8000` à l’intérieur du réseau Compose. MLflow utilise le
+port 5000 et Ollama le port 11434 sur l’hôte.
 
-### Assistant
-- Corpus de quatre documents. Le contrat est réservé au responsable.
-- Index présent dans `index/`.
-- Ollama : `qwen3-embedding:0.6b` et `qwen2.5:1.5b`.
-- Les réponses citent le titre, la section et le passage utilisés.
+## Points à traiter
 
-### Environnement et Docker
-- Environnement Python : `projet_github\.venv`.
-- Fichiers Docker présents : `Dockerfile`, `compose.yaml`, `.dockerignore`, `requirements-docker.txt`.
-- DVC prépare les colonnes depuis le CSV versionné par Git et réentraîne un modèle dans `build/models/`, sans modifier le modèle servi.
-
-## État au 23 décembre 2026
-
-Les services suivants répondaient :
-- API locale : http://localhost:8000
-- Page web : http://localhost:5500
-- Streamlit DelivAI : http://localhost:8502, parce que le port 8501 était déjà pris
-- Docker : API http://localhost:8001, Streamlit http://localhost:8503
-- Ollama : port 11434
-
-## Clone pour continuer
-
-Le dépôt GitHub contient le code, `data/livraisons.csv`, le modèle servi et l’index de l’assistant. Un collègue peut cloner, créer `.venv`, copier `.env.example` vers `.env`, puis lancer l’API et Streamlit.
-
-`.env` et `.venv` restent locaux. Ollama reste à installer pour que l’assistant rédige.
-
-## Ce qui reste
-
-- Le README décrit le lancement. Ce fichier décrit l’avancement. Les deux se lisent ensemble.
+- **Publication.** L’effacement de la conversation lors du changement de clé ou d’adresse API a été testé localement après v0.2.1. Il faudra une nouvelle version pour le distribuer.
+- **Présentation.** Actualiser les supports existants et répéter la démonstration des deux rôles.
+- **Évaluation future.** La précision de test atteint 6,26 %. Mesurer le coût des fausses alertes sur une période indépendante avant tout usage opérationnel élargi.

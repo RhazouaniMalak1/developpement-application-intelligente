@@ -1,38 +1,61 @@
-# Prédiction des retards de livraison
+# DelivAI — Prédiction des retards de livraison
 
-Le projet suit les mêmes étapes que le projet local, sur le jeu Olist, puis ajoute l'assistant RAG du projet GitHub.
+DelivAI aide les opérateurs à repérer les commandes à vérifier et à retrouver les procédures internes. Sur les commandes de test, le modèle a signalé 327 des 674 retards. Une alerte demande une vérification humaine.
 
-Les commandes viennent du jeu public **Brazilian E-Commerce Public Dataset by Olist**. `data/preparer_olist.py` construit `data/livraisons.csv`. La cible vaut 1 quand la livraison dépasse la date promise.
+[Étude de conception](docs/etude-de-conception.md) · [Choix du modèle](docs/choix-modele.md) · [État du projet](docs/avancement.md)
 
-Le dépôt contient déjà les fichiers nécessaires pour continuer : `data/livraisons.csv`, `models/model.joblib`, `models/model_info.json` et `index/`. Les clés restent hors Git : copiez `.env.example` vers `.env`.
+## Installation sous Windows
 
-## Cloner et installer
+Utilisez PowerShell et Python 3.11. Pour le lancement en conteneurs, démarrez Docker Desktop en mode Linux. Ollama est nécessaire pour les questions documentaires. La prédiction fonctionne indépendamment de ce service.
 
-Sur GitHub, le projet est dans le dossier `projet`.
+### Première installation
+
+Depuis le dossier qui accueillera le dépôt, exécutez les deux premières commandes. Si le dépôt existe déjà, ouvrez directement son dossier `projet` et commencez à la création de l’environnement.
 
 ```powershell
 git clone https://github.com/RhazouaniMalak1/developpement-application-intelligente.git
-cd developpement-application-intelligente/projet
+Set-Location developpement-application-intelligente/projet
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
-pip install -r requirements.txt
-pip install -e .
-copy .env.example .env
-python -m pytest
+python -m pip install -r requirements.txt
+python -m pip install -e .
+if (-not (Test-Path .env)) { Copy-Item .env.example .env }
 ```
 
-Le modèle servi a été produit avec scikit-learn 1.8.0. `requirements.txt` fixe cette version. N'utilisez pas 1.6.1 pour relire `models/model.joblib`.
+Dans `.env`, remplacez les valeurs d’exemple de `DELIVAI_API_KEY` et `DELIVAI_ADMIN_KEY` par deux clés distinctes. Pour générer une clé, exécutez `python -c "import secrets; print(secrets.token_hex(32))"` pour chaque rôle. Ne publiez jamais le fichier ni les clés.
 
-Sur une machine neuve, après le clone :
+### Premier lancement
 
-1. Données : `data/livraisons.csv` est déjà présent (96 470 commandes). Relancez `python data/preparer_olist.py` seulement pour reconstruire la table.
-2. Modèle : `models/model.joblib` et `models/model_info.json` sont déjà présents. Ne réentraînez pas. `model_info.json` doit indiquer `sklearn_version` 1.8.0 et le seuil 0,6.
-3. Documents : installez Ollama, puis `ollama pull qwen3-embedding:0.6b` et `ollama pull qwen2.5:1.5b`. L'index déjà présent suffit pour chercher. Relancez `python -m delivai.rag.index` seulement si le corpus change.
-4. Clés : `copy .env.example .env`, puis remplacez les valeurs. L'API lit `.env`. `.env` n'est pas dans le dépôt.
+1. Pour utiliser l’assistant, installez les [modèles Ollama](#assistant-rag).
+2. Suivez [Docker Compose en local](#docker-compose-en-local) ou lancez séparément l’API et Streamlit comme indiqué plus bas. Dans un nouveau terminal, réactivez l’environnement avec `.\.venv\Scripts\Activate.ps1`.
+3. Vérifiez que `/health` renvoie `model_loaded` et `index_loaded` à `true`. Dans Streamlit, saisissez la clé opérateur et ouvrez **Prédiction**. Les valeurs initiales donnent un score affiché de 23,4 %, inférieur au seuil de 60 %. La commande est enregistrée dans l’historique.
+4. Pour lancer les tests standard, exécutez `python -m pytest -q`. Les essais d’optimisation et de rééchantillonnage utilisent aussi `python -m pip install -r requirements-boost.txt`. Les tests avec Ollama et Edge sont activés séparément.
 
-Ports documentés : API 8000, page web 5500, Streamlit 8501. Si un port est déjà pris, changez-le au lancement et indiquez la même adresse dans l'écran.
+Le dépôt contient les 96 470 commandes de `data/livraisons.csv`, les fichiers de `models/` et l’index de `index/`. Le modèle utilise scikit-learn 1.8.0. Aucun réentraînement n’est nécessaire au démarrage.
 
-`dvc.yaml` contrôle que les données et le modèle servis sont présents. Il ne lance pas d'entraînement.
+## Docker Compose en local
+
+Depuis `projet`, démarrez Docker Desktop. Dans `.env`, utilisez deux clés
+distinctes pour `DELIVAI_API_KEY` et `DELIVAI_ADMIN_KEY`. Si les ports par
+défaut 8000 et 8501 sont occupés, ajoutez ces lignes dans le même fichier.
+
+```dotenv
+DELIVAI_API_PORT=8001
+DELIVAI_UI_PORT=8503
+```
+
+```powershell
+docker compose up -d --build
+docker compose ps
+```
+
+Avec ces ports, ouvrez [Streamlit](http://127.0.0.1:8503) et vérifiez
+[la santé de l’API](http://127.0.0.1:8001/health). Dans Streamlit, gardez
+`http://api:8000` comme adresse interne et saisissez la clé opérateur.
+Les deux ports sont accessibles uniquement depuis la machine locale.
+Le modèle et les données sont montés depuis le projet. Ollama reste sur
+l’hôte pour les fonctions de l’assistant. Pour arrêter les deux services,
+exécutez `docker compose down`.
 
 ## Reproduire l’entraînement avec DVC
 
@@ -74,29 +97,25 @@ avec `attributes.status = 'FINISHED'` et comparez `params.model` et
 `metrics.f1` (validation). Les scores de test figurent dans le fichier
 `model_info.json` de chaque modèle. La base et les artefacts restent locaux.
 
-## Docker Compose en local
+## Test de bout en bout dans Edge
 
-Depuis `projet`, démarrez Docker Desktop. Dans `.env`, utilisez deux clés
-distinctes pour `DELIVAI_API_KEY` et `DELIVAI_ADMIN_KEY`. Si les ports par
-défaut 8000 et 8501 sont occupés, ajoutez ces lignes dans le même fichier.
-
-```dotenv
-DELIVAI_API_PORT=8001
-DELIVAI_UI_PORT=8503
-```
+Sous Windows, depuis `projet`, avec Edge, Docker Desktop et Ollama démarrés
+et les deux modèles de la section Assistant RAG installés, exécutez dans
+l’environnement Python du projet les commandes suivantes.
 
 ```powershell
-docker compose up -d --build
-docker compose ps
+python -m pip install playwright==1.66.1
+docker build -t delivai:e2e .
+$env:DELIVAI_E2E = "1"
+try { python -m pytest -qs tests/test_e2e.py }
+finally { Remove-Item Env:DELIVAI_E2E }
 ```
 
-Avec ces ports, ouvrez [Streamlit](http://127.0.0.1:8503) et vérifiez
-[la santé de l’API](http://127.0.0.1:8001/health). Dans Streamlit, gardez
-`http://api:8000` comme adresse interne et saisissez la clé opérateur.
-Les deux ports sont accessibles uniquement depuis la machine locale.
-Le modèle et les données sont montés depuis le projet. Ollama reste sur
-l’hôte pour les fonctions de l’assistant. Pour arrêter les deux services,
-exécutez `docker compose down`.
+Le test lance l’API et Streamlit dans un conteneur temporaire avec ses
+propres clés, son historique et son index. Il vérifie la connexion, la
+prédiction, les corrections du statut réel, les documents, la réindexation
+et les citations. Il vérifie aussi que le changement de clé efface les
+échanges précédents et que le contrat reste réservé au responsable.
 
 ## Intégration continue et publication Docker
 
