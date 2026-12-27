@@ -361,6 +361,7 @@ def llm_ollama(
             "prompt": prompt,
             "stream": False,
             "format": schema,
+            "options": {"temperature": 0, "num_predict": 192},
             "keep_alive": "10m",
         },
         timeout=120.0,

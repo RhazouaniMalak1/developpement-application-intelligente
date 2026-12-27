@@ -37,7 +37,7 @@ def telecharger(dossier: Path) -> None:
         urllib.request.urlretrieve(f"{SOURCE}/{nom}", destination)
 
 
-def construire(dossier: Path) -> pd.DataFrame:
+def construire(dossier: Path, *, avec_id: bool = False) -> pd.DataFrame:
     commandes = pd.read_csv(dossier / "olist_orders_dataset.csv")
     clients = pd.read_csv(dossier / "olist_customers_dataset.csv")
     articles = pd.read_csv(dossier / "olist_order_items_dataset.csv")
@@ -109,6 +109,8 @@ def construire(dossier: Path) -> pd.DataFrame:
         "jour_semaine": [JOURS[j] for j in table["achat"].dt.dayofweek],
         "retard": table["retard"],
     })
+    if avec_id:
+        resultat["order_id"] = table["order_id"]
     return resultat.dropna(subset=["etat_client", "etat_vendeur", "nb_articles"])
 
 

@@ -74,6 +74,50 @@ avec `attributes.status = 'FINISHED'` et comparez `params.model` et
 `metrics.f1` (validation). Les scores de test figurent dans le fichier
 `model_info.json` de chaque modèle. La base et les artefacts restent locaux.
 
+## Docker Compose en local
+
+Depuis `projet`, démarrez Docker Desktop. Dans `.env`, utilisez deux clés
+distinctes pour `DELIVAI_API_KEY` et `DELIVAI_ADMIN_KEY`. Si les ports par
+défaut 8000 et 8501 sont occupés, ajoutez ces lignes dans le même fichier.
+
+```dotenv
+DELIVAI_API_PORT=8001
+DELIVAI_UI_PORT=8503
+```
+
+```powershell
+docker compose up -d --build
+docker compose ps
+```
+
+Avec ces ports, ouvrez [Streamlit](http://127.0.0.1:8503) et vérifiez
+[la santé de l’API](http://127.0.0.1:8001/health). Dans Streamlit, gardez
+`http://api:8000` comme adresse interne et saisissez la clé opérateur.
+Les deux ports sont accessibles uniquement depuis la machine locale.
+Le modèle et les données sont montés depuis le projet. Ollama reste sur
+l’hôte pour les fonctions de l’assistant. Pour arrêter les deux services,
+exécutez `docker compose down`.
+
+## Intégration continue et publication Docker
+
+Sur une demande de fusion ou une mise à jour de `main`, GitHub Actions
+entraîne le modèle, exécute les tests puis vérifie l’image dans un conteneur
+temporaire. Pour reproduire ce dernier contrôle avec le modèle local depuis
+`projet`, exécutez ces commandes avec Docker Desktop et Python activés.
+
+```powershell
+docker build -t delivai:ci .
+python tests/smoke_image.py delivai:ci
+```
+
+Seule la publication d’une étiquette Git commençant par `v` déclenche
+l’envoi vers `ghcr.io/<propriétaire>/delivai:<étiquette>`. Après l’envoi,
+le workflow récupère l’image et compare son identifiant à celui de l’image
+testée. Le résumé du job `image` donne la référence vérifiée. Les fichiers
+du modèle restent disponibles dans l’artefact `delivai-modele`. Comme en
+local, le modèle et l’index se montent séparément dans le conteneur.
+La publication ne redémarre aucun serveur.
+
 ## API (TP1) et clé (TP2)
 
 ```powershell
@@ -107,6 +151,27 @@ La commande prédit sans passer par l'API.
 ## Assistant RAG
 
 L'assistant a besoin d'Ollama, avec `qwen3-embedding:0.6b` et `qwen2.5:1.5b`.
+
+```powershell
+ollama pull qwen3-embedding:0.6b
+ollama pull qwen2.5:1.5b
+```
+
+Pour tester l’API Docker et Ollama depuis la machine hôte, activez
+l’environnement Python et lancez les deux services Compose. Le test utilise
+les deux clés et le port de l’API définis dans `.env`. Il vérifie les droits,
+la présence d’un document attendu parmi les trois premiers résultats et
+la correspondance des citations avec l’index. La fidélité du texte généré
+reste à vérifier en lisant les réponses affichées.
+
+```powershell
+$env:DELIVAI_LIVE = "1"
+try { python -m pytest -q -s tests/test_rag_live.py }
+finally { Remove-Item Env:DELIVAI_LIVE }
+```
+
+Pour reconstruire l’index et interroger directement le paquet Python, utilisez
+les commandes suivantes.
 
 ```powershell
 python -m delivai.rag.index
