@@ -10,6 +10,7 @@ services:
     environment:
       - DELIVAI_LLM_URL=http://host.docker.internal:11434
     volumes:
+      - ./data/livraisons.csv:/app/data/livraisons.csv:ro
       - ./models:/app/models:ro
       - ./index:/app/index
       - ./logs:/app/logs

@@ -45,6 +45,14 @@ class DelivaiClient:
     def predict(self, shipment: dict) -> dict:
         return self._post("/v1/predict", shipment)
 
+    def explain(self, shipment: dict) -> dict:
+        return self._post("/v1/explain", shipment)
+
+    def monitoring(self, source: str = "journal", days: int = 30) -> dict:
+        return self._lire(self.http.get(
+            "/v1/monitoring", params={"source": source, "days": days}, headers=self._headers()
+        ))
+
     def ask(self, question: str, historique: list[dict] | None = None) -> dict:
         payload = {"question": question, "historique": historique or []}
         return self._post("/v1/question", payload)
