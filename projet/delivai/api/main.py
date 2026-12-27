@@ -3,7 +3,7 @@
 Lancement : uvicorn delivai.api.main:app --reload
 """
 from contextlib import asynccontextmanager
-from typing import Annotated
+from typing import Annotated, Literal
 
 import httpx
 from fastapi import APIRouter, Depends, FastAPI, HTTPException, Request
@@ -32,6 +32,7 @@ from delivai.journal import (
     lire_predictions,
 )
 from delivai.predict import Predictor
+from delivai.monitoring import explain, historical, monitor
 from delivai.rag.answer import TourConversation, llm_ollama, repondre
 from delivai.rag.index import charger_index, construire_index, embed_ollama, lister_documents
 
@@ -101,6 +102,36 @@ def create_app() -> FastAPI:
         result = predictor.predict(commande)
         enregistrer_prediction(get_settings().journal_dir, role, commande, result)
         return PredictionOut(**result)
+
+    @router_v1.post("/explain")
+    def explanation(reading: ShipmentReading, _role: Role) -> dict:
+        """Explique une commande sans ajouter d'estimation à l'historique."""
+        predictor = state.get("predictor")
+        if predictor is None:
+            raise HTTPException(503, "Modèle absent.")
+        try:
+            return explain(predictor.model, reading.model_dump())
+        except (OSError, ValueError) as exc:
+            raise HTTPException(503, "Modèle ou référence SHAP indisponible.") from exc
+
+    @router_v1.get("/monitoring")
+    def monitoring(
+        _admin: Annotated[str, Depends(require_admin)],
+        source: Literal["journal", "olist"] = "journal",
+        days: int = 30,
+    ) -> dict:
+        """Indicateurs du journal ou comparaison historique indépendante."""
+        if days not in (0, 7, 30, 90):
+            raise HTTPException(422, "Période attendue en jours : 0, 7, 30 ou 90.")
+        try:
+            if source == "olist":
+                predictor = state.get("predictor")
+                if predictor is None:
+                    raise HTTPException(503, "Modèle absent.")
+                return historical(predictor)
+            return monitor(lire_predictions(get_settings().journal_dir), days)
+        except (OSError, ValueError) as exc:
+            raise HTTPException(503, "Données de surveillance indisponibles.") from exc
 
     @router_v1.get("/predictions", response_model=PredictionsOut)
     def predictions(_role: Role, alerte: bool | None = None) -> PredictionsOut:

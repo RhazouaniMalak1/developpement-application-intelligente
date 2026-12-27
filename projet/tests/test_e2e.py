@@ -96,9 +96,9 @@ def test_parcours(isolated):
             field.press("Enter")
             see(role)
 
-        def nav(label):
+        def nav(label, title=None):
             page.get_by_role("link", name=label).first.click()
-            page.get_by_role("heading", name=label, exact=True).first.wait_for()
+            page.get_by_role("heading", name=title or label, exact=True).first.wait_for()
 
         def click(label):
             page.get_by_role("button", name=label).click()
@@ -115,6 +115,7 @@ def test_parcours(isolated):
         nav("Prédiction")
         click("Analyser la commande")
         see("Pas d'alerte")
+        see("Détail des contributions", 60000)
         nav("Historique")
         see("Statut réel : Non disponible")
         click("Marquer livré à temps")
@@ -128,6 +129,11 @@ def test_parcours(isolated):
         nav("Documents")
         see("Accessible à l'équipe")
         login(keys["DELIVAI_ADMIN_KEY"], "Rôle : responsable")
+        nav("Surveillance", "Surveillance du modèle")
+        see("Alertes de dérive suspendues")
+        page.get_by_text("Test historique Olist", exact=True).first.click()
+        see("Variables à examiner", 60000)
+        see("11,08%")
         nav("Administration")
         click("Mettre à jour les documents")
         see("Documents mis à jour", 130000)

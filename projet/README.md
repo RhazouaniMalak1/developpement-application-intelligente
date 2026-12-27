@@ -158,6 +158,51 @@ python -m streamlit run ui/app.py
 
 Ouvrez http://localhost:8501. La navigation latérale ouvre le tableau de bord, la prédiction, l'assistant, l'historique et les documents. L'administration apparaît seulement avec la clé du responsable. Le tableau de bord lit les commandes déjà livrées et, avec la clé, les estimations enregistrées. Dans l'historique, le statut réel se renseigne après la livraison. Le score affiché n'est pas une chance exacte de retard. Le seuil d'alerte est 60 %. La clé n'est pas préremplie.
 
+## Explicabilité SHAP et surveillance
+
+Ces fonctions utilisent les 61 741 commandes du bloc d’entraînement initial.
+Compose monte le fichier `data/livraisons.csv` en lecture seule dans l’API.
+Après un changement de modèle ou de données, vérifiez leur correspondance et
+redémarrez l’API pour renouveler la référence en mémoire.
+
+### Expliquer une commande
+
+Dans **Prédiction**, sélectionnez **Analyser la commande**. Le graphique SHAP
+présente les onze variables par importance absolue. Les barres orange augmentent
+le score et les barres vertes le diminuent par rapport à la référence. Le détail
+indique la valeur saisie et la contribution. Les deux rôles ont accès à
+`POST /v1/explain` avec le même corps que `POST /v1/predict`. Cette requête
+ne crée aucune prédiction dans l’historique.
+
+Pour la régression logistique, le calcul SHAP interventionnel est exact
+sur le logit. Pour chaque colonne transformée, la contribution vaut le
+coefficient multiplié par l’écart à la moyenne d’entraînement. Les colonnes
+indicatrices d’une catégorie sont additionnées. La sigmoïde de la somme du
+logit de référence et des contributions restitue le score avant arrondi.
+Les relations entre variables corrélées, par exemple les deux États et leur
+égalité, ne sont pas modélisées par cette explication. Évitez toute interprétation
+causale. Le calcul ne nécessite pas de bibliothèque SHAP supplémentaire.
+
+### Surveiller les données
+
+Connectez-vous avec la clé responsable et ouvrez **Surveillance**.
+
+- **Journal des prédictions** couvre les 7, 30 ou 90 derniers jours ou tout le journal. Les dates sont celles des estimations en UTC. Le taux d’alerte couvre toutes les estimations. Le taux de retard, la précision, le rappel et le F1 utilisent uniquement le dernier statut connu de chaque commande. Un tiret signale une mesure indéfinie. Le journal peut mêler plusieurs versions si le modèle change.
+- **Test historique Olist** rejoue les 19 294 commandes de test avec le modèle chargé, sans les enregistrer. Cette vue aide à explorer la dérive avant d’avoir assez de commandes récentes.
+- `GET /v1/monitoring?source=journal&days=30` accepte 0 pour le journal complet. `source=olist` utilise toute la période de test. Les deux vues sont calculées à la demande, sans notification externe ni réentraînement automatique.
+
+La distance de variation totale est la moitié de la somme des écarts absolus
+entre proportions. Les variables numériques de plus de dix valeurs sont
+regroupées selon les déciles d’entraînement. Les autres sont comparées par
+modalité. Le tableau indique le groupe présentant le plus grand écart absolu.
+Les alertes sont suspendues sous 100 commandes. Au-delà, le seuil indicatif
+est `max(0,15 ; racine((k − 1) × (1/n + 1/N)))` avec k groupes, n commandes
+observées et N commandes de référence. Cette règle empirique limite les alertes
+sur les petits échantillons. Une variation peut venir d’une nouvelle clientèle,
+d’un changement de délai ou d’une erreur de saisie. Contrôlez la qualité des
+données et les résultats réels avant de décider d’un nouvel entraînement.
+
+
 ## Paquet Python (TP4)
 
 ```powershell

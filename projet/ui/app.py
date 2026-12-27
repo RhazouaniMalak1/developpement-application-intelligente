@@ -310,6 +310,172 @@ def page_tableau() -> None:
         st.write(dernier["reponse"])
 
 
+def afficher_shap(commande):
+    import altair as alt
+
+    st.subheader("Pourquoi ce score ? · SHAP")
+    try:
+        details = client_courant().explain(commande)
+    except (APIError, httpx.HTTPError):
+        st.warning(
+            "Explication indisponible. Vérifiez le modèle et la table Olist de l’API."
+        )
+        return
+    valeurs = libelle_commande(commande)
+    lignes = pd.DataFrame(
+        [
+            {
+                "Facteur": NOMS_VARIABLES[k],
+                "Valeur": str(valeurs.get(NOMS_VARIABLES[k], commande[k])),
+                "Contribution": v,
+                "Amplitude": abs(v),
+            }
+            for k, v in details["contributions"].items()
+        ]
+    ).sort_values("Amplitude", ascending=False)
+    st.write(
+        "À droite, les facteurs qui augmentent le score. À gauche, ceux qui le diminuent."
+    )
+    chart = (
+        alt.Chart(lignes)
+        .mark_bar()
+        .encode(
+            y=alt.Y(
+                "Facteur:N",
+                sort=lignes.Facteur.tolist(),
+                title=None,
+                axis=alt.Axis(labelLimit=190),
+            ),
+            x=alt.X("Contribution:Q", title="Contribution SHAP (logit)"),
+            color=alt.condition(
+                alt.datum.Contribution > 0, alt.value("#c2410c"), alt.value("#087c78")
+            ),
+            tooltip=[
+                "Facteur:N",
+                "Valeur:N",
+                alt.Tooltip("Contribution:Q", format="+.4f"),
+            ],
+        )
+    )
+    st.altair_chart(chart.properties(height=310), width="stretch")
+    base = details["base_logit"]
+    st.caption(
+        f"Référence : {details['reference_size']:,} commandes d’entraînement. "
+        f"Logit moyen {base:.3f} + contributions {lignes.Contribution.sum():+.3f}. "
+        "Ces effets sur le modèle ne sont ni des points de pourcentage ni des causes de retard."
+    )
+    with st.expander("Détail des contributions"):
+        st.dataframe(lignes.drop(columns="Amplitude"), hide_index=True, width="stretch")
+
+
+def page_surveillance():
+    st.title("Surveillance du modèle")
+    st.caption("Performances après livraison et dérive des données (Data Drift).")
+    choix = st.radio(
+        "Source", ["Journal des prédictions", "Test historique Olist"], horizontal=True
+    )
+    historique = choix == "Test historique Olist"
+    days = 0
+    if historique:
+        st.info(
+            "Simulation sur les 19 294 dernières commandes Olist. Aucune écriture dans le journal."
+        )
+    else:
+        days = st.selectbox(
+            "Période",
+            [30, 7, 90, 0],
+            format_func=lambda d: f"{d} derniers jours" if d else "Tout le journal",
+        )
+    try:
+        data = client_courant().monitoring("olist" if historique else "journal", days)
+    except (APIError, httpx.HTTPError):
+        st.error(
+            "Surveillance indisponible. Vérifiez la clé responsable, l’API et les données Olist."
+        )
+        return
+    if not data["n"]:
+        st.info(
+            "Aucune prédiction pour cette période. Choisissez une autre période ou le test historique Olist."
+        )
+        return
+
+    def pct(v):
+        return "—" if v is None else f"{v:.2%}".replace(".", ",")
+
+    cols = st.columns(4)
+    for col, label, value in zip(
+        cols,
+        ["Commandes", "Alertes", "Statuts connus", "Retards constatés"],
+        [data["n"], data["alerts"], data["labeled"], pct(data["late_rate"])],
+    ):
+        col.metric(label, value)
+    st.subheader("Qualité des alertes")
+    for col, name, key in zip(
+        st.columns(3), ["Précision", "Rappel", "F1"], ["precision", "recall", "f1"]
+    ):
+        col.metric(name, pct(data[key]))
+    st.caption(
+        "Seuls les statuts connus entrent dans ces trois mesures et le taux de retard. "
+        "Un tiret indique un dénominateur nul. Des statuts incomplets peuvent biaiser les résultats."
+    )
+    trend = pd.DataFrame(data["trend"])
+    if len(trend) > 1:
+        trend["Jour"] = pd.to_datetime(trend.day)
+        trend["Alertes"] = 100 * trend.alerts / trend.n
+        trend["Retards constatés"] = 100 * trend.late_rate
+        st.line_chart(
+            trend, x="Jour", y=["Alertes", "Retards constatés"], y_label="Taux (%)"
+        )
+
+    st.subheader("Dérive des données")
+    st.caption(
+        f"Comparaison des 11 variables aux {data['reference_size']:,} commandes d’entraînement. "
+        "La distance de variation totale va de 0 (mêmes proportions) à 1 (aucun groupe commun)."
+    )
+    drift = data["drift"]
+    flagged = [row for row in drift if row["alert"]]
+    if drift[0]["alert"] is None:
+        st.info(
+            f"Échantillon limité à {data['n']} commandes. Alertes de dérive suspendues avant 100 commandes."
+        )
+    elif flagged:
+        st.warning(
+            "Variables à examiner : "
+            + ", ".join(NOMS_VARIABLES[r["feature"]] for r in flagged)
+        )
+    else:
+        st.success("Aucune variable au-dessus de son seuil indicatif.")
+    st.dataframe(
+        pd.DataFrame(
+            [
+                {
+                    "Variable": NOMS_VARIABLES[r["feature"]],
+                    "Distance": r["distance"],
+                    "Seuil": round(r["limit"], 3) if r["alert"] is not None else None,
+                    "État": "En attente"
+                    if r["alert"] is None
+                    else ("À vérifier" if r["alert"] else "Sous le seuil"),
+                    "Groupe le plus différent": r["group"],
+                    "Référence": pct(r["reference"]),
+                    "Période": pct(r["current"]),
+                }
+                for r in drift
+            ]
+        ),
+        hide_index=True,
+        width="stretch",
+        column_config={
+            "Distance": st.column_config.ProgressColumn(
+                "Distance", min_value=0.0, max_value=1.0, format="%.3f"
+            )
+        },
+    )
+    st.caption(
+        "Seuil indicatif de 0,15 ajusté selon l’effectif et le nombre de groupes. "
+        "Une dérive ne prouve pas une baisse de performance. Vérifiez les saisies et les statuts réels."
+    )
+
+
 def page_prediction() -> None:
     st.title("Prédiction")
     st.write(
@@ -389,6 +555,7 @@ def page_prediction() -> None:
         st.error(PHRASE_ALERTE)
     else:
         st.success(PHRASE_SANS_ALERTE)
+    afficher_shap(commande)
     st.subheader("Informations utilisées")
     st.dataframe(
         pd.DataFrame(
@@ -591,6 +758,7 @@ pages = [
     st.Page(page_documents, title="Documents", icon=":material/description:"),
 ]
 if role == "admin":
+    pages.append(st.Page(page_surveillance, title="Surveillance", icon=":material/monitoring:"))
     pages.append(st.Page(page_administration, title="Administration", icon=":material/settings:"))
 
 navigation = st.navigation(pages)
