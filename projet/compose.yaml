@@ -1,9 +1,10 @@
+name: delivai
 services:
   api:
     build: .
     image: delivai:0.1.0
     ports:
-      - "8000:8000"
+      - "127.0.0.1:${DELIVAI_API_PORT:-8000}:8000"
     env_file:
       - .env
     environment:
@@ -18,7 +19,7 @@ services:
     build: .
     image: delivai-ui:0.1.0
     ports:
-      - "8501:8501"
+      - "127.0.0.1:${DELIVAI_UI_PORT:-8501}:8501"
     depends_on:
       - api
     environment:

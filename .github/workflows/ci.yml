@@ -18,7 +18,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
-      - run: pip install -r requirements.txt
+      - run: pip install -r requirements.txt imbalanced-learn==0.14.1
       - run: pip install -e .
       - run: ruff check delivai tests ui
       - run: test -s data/livraisons.csv
@@ -26,6 +26,7 @@ jobs:
       - run: python -m pytest -v
       - uses: actions/upload-artifact@v4
         with:
+          if-no-files-found: error
           name: delivai-modele
           path: |
             projet/models/model.joblib
@@ -39,13 +40,35 @@ jobs:
       packages: write
     steps:
       - uses: actions/checkout@v4
-      - run: docker build -t delivai:ci .
-      - if: startsWith(github.ref, 'refs/tags/v')
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - uses: actions/download-artifact@v4
+        with:
+          name: delivai-modele
+          path: projet/models
+      - run: python -m pip install httpx==0.29.0
+      - run: docker build --label "org.opencontainers.image.source=${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}" -t delivai:ci .
+      - name: Verify API, authentication, model and index
+        run: python tests/smoke_image.py delivai:ci
+      - name: Prepare release tag
+        if: startsWith(github.ref, 'refs/tags/v')
         run: |
-          echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u ${{ github.actor }} --password-stdin
-          TAG=${GITHUB_REF_NAME}
-          # ghcr.io exige un nom d'image en minuscules (le compte contient des majuscules)
-          OWNER=$(echo "${GITHUB_REPOSITORY_OWNER}" | tr '[:upper:]' '[:lower:]')
-          IMAGE=ghcr.io/${OWNER}/delivai:${TAG}
-          docker tag delivai:ci "${IMAGE}"
-          docker push "${IMAGE}"
+          [[ "$GITHUB_REF_NAME" =~ ^v[A-Za-z0-9_.-]{1,127}$ ]] || exit 1
+          echo "IMAGE=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/delivai:${GITHUB_REF_NAME}" >> "$GITHUB_ENV"
+      - name: Authenticate to GHCR
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+      - name: Push verified image
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          docker tag delivai:ci "$IMAGE"
+          docker push "$IMAGE"
+      - name: Verify published image
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          docker pull "$IMAGE"
+          test "$(docker image inspect --format '{{.Id}}' "$IMAGE")" = "$(docker image inspect --format '{{.Id}}' delivai:ci)"
+          echo "Verified $IMAGE" >> "$GITHUB_STEP_SUMMARY"

@@ -2,6 +2,8 @@ import pytest
 from fastapi.testclient import TestClient
 
 from delivai.api.main import create_app
+from delivai.config import FEATURES, MODELS_DIR
+from delivai.predict import Predictor
 from delivai.train import main as train_main
 
 HEADERS = {"X-API-Key": "test-key"}
@@ -18,6 +20,27 @@ VALID_SHIPMENT = {
     "type_paiement": "credit_card",
     "jour_semaine": "lundi",
 }
+
+
+def test_modele_servi_api_et_python(tmp_path, monkeypatch):
+    monkeypatch.setenv("DELIVAI_MODELS_DIR", str(MODELS_DIR))
+    monkeypatch.setenv("DELIVAI_JOURNAL_DIR", str(tmp_path))
+    monkeypatch.setenv("DELIVAI_API_KEY", "test-key")
+    predictor = Predictor.load(MODELS_DIR)
+    assert predictor is not None
+    assert predictor.features == list(predictor.model.feature_names_in_) == FEATURES
+    assert predictor.threshold == predictor.info["metrics"]["threshold"]
+    with TestClient(create_app()) as api:
+        assert api.get("/health").json()["model_loaded"]
+        for shipment, alert in [
+            (VALID_SHIPMENT, False),
+            (dict(VALID_SHIPMENT, delai_promis_jours=3, etat_client="RJ", meme_etat=0), True),
+        ]:
+            expected = predictor.predict(shipment)
+            response = api.post("/v1/predict", json=shipment, headers=HEADERS)
+            assert response.status_code == 200
+            assert response.json() == expected
+            assert expected["is_late"] is alert
 
 
 @pytest.fixture(scope="module")
